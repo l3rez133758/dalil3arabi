@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { extras } from './portal-extra.mjs';
 
 const root = fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
+const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
 const context = vm.createContext({ window: {} });
 for (const file of ['content.js', 'arrival-housing.js', 'arabic-copy.js', 'mosques.js', 'regions.js', 'region-directory.js', 'rent-prices.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
@@ -65,9 +67,9 @@ function page({ title, description, depth, content, pagePath }) {
 <html lang="ru" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)} · Россия рядом | روسيا معك</title><meta name="description" content="${escape(description)}">
 <link rel="canonical" href="${canonical}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical}">
-<link rel="icon" href="${up}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${up}style.css"><link rel="stylesheet" href="${up}portal.css">
+<link rel="icon" href="${up}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${up}style.css"><link rel="stylesheet" href="${up}portal.css?v=${assetVersion}">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('guide-theme')||((matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');document.documentElement.lang=localStorage.getItem('guide-language')==='ar'?'ar':'ru';document.documentElement.dir=document.documentElement.lang==='ar'?'rtl':'ltr'}catch{}</script>
-<script defer src="${up}portal.js"></script></head>
+<script defer src="${up}portal.js?v=${assetVersion}"></script></head>
 <body><a class="skip" href="#main">${bilingual('Перейти к содержанию','انتقل إلى المحتوى')}</a><header class="site-header"><div class="wrap portal-header">
 <a class="wordmark" href="${up}">Россия рядом <span lang="ar">/ روسيا معك</span></a><nav aria-label="Навигация"><a href="${up}">${bilingual('Главная','الرئيسية')}</a><a href="${up}regions/">${bilingual('Регионы','المناطق')}</a><a href="${up}maps/">${bilingual('Карты','الخرائط')}</a><a href="${up}faq/">${bilingual('Вопросы','الأسئلة')}</a><a href="${up}support/">${bilingual('Поддержка','الدعم')}</a><a href="${up}emergency/emergency/">112</a></nav>
 <div class="portal-controls"><button type="button" id="portal-language" aria-label="Сменить язык">العربية</button><button type="button" id="portal-theme" aria-label="Сменить тему">◐</button></div></div></header>
