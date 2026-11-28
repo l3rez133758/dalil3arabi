@@ -7,6 +7,7 @@ const input = byId('query');
 const popup = byId('suggestions');
 const regionField = byId('region');
 const initial = new URLSearchParams(location.search);
+const initialSection = location.hash.slice(1);
 let lang = initial.get('lang') === 'ar' ? 'ar' : 'ru';
 let region = regions.some(item => item.id === initial.get('region')) ? initial.get('region') : 'all';
 let submitted = initial.get('q')?.trim().slice(0, 150) || '';
@@ -172,19 +173,14 @@ function searchTopics(raw) {
   }).filter(item => item.rank).sort((a,b) => b.rank - a.rank).map(item => item.topic);
 }
 
-function updateURL(hash = location.hash, push = false) {
+function updateURL(push = false) {
   if (location.protocol === 'file:') return;
-  const url = new URL(location.href);
-  for (const [key,value] of Object.entries({lang:lang === 'ar' ? lang : '',region:region === 'all' ? '' : region,q:submitted})) {
-    if (value) url.searchParams.set(key,value);
-    else url.searchParams.delete(key);
-  }
-  url.hash = hash;
+  const url = new URL('./',location.href);
   if (url.href !== location.href) history[push ? 'pushState' : 'replaceState'](null,'',url);
 }
 
 function guideLinks(ids) {
-  return ids.map(id => '<li><a href="#' + id + '" data-guide="' + id + '">' + escaped(topicById.get(id)[lang][0]) + '</a></li>').join('');
+  return ids.map(id => '<li><a href="./" data-guide="' + id + '">' + escaped(topicById.get(id)[lang][0]) + '</a></li>').join('');
 }
 function visaTable() {
   const labels = t();
@@ -233,7 +229,7 @@ function renderArticles() {
   byId('articles').innerHTML = show.map(topic => {
     const [title,body] = topic[lang];
     const action = topic.action ? '<a class="primary" href="' + escaped(topic.action[2]) + '">' + escaped(localized(topic.action)) + '</a>' : '';
-    const cash = topic.id === 'money' ? '<p>' + link(t().money,'#regional-exchange') + '</p>' : '';
+    const cash = topic.id === 'money' ? '<p><a href="./" data-scroll="regional-exchange">' + escaped(t().money) + '</a></p>' : '';
     const supplement = topic.id === 'visa' ? visaTable() : topic.id === 'housing' ? rentTable() : '';
     return '<details class="guide" id="' + topic.id + '"><summary>' + escaped(title) + '</summary><div class="guide-body">' +
       (topic.format === 'markdown' ? articleBody(body) : '<p>' + escaped(body) + '</p>') + supplement + cash + action + '</div></details>';
@@ -329,7 +325,7 @@ function openGuide(id, moveFocus) {
   if (!target || !topicById.has(id)) return;
   target.open = true;
   if (moveFocus) {
-    updateURL(id,true);
+    updateURL(true);
     target.querySelector('summary').focus({preventScroll:true});
     smoothScrollTo(target);
   }
@@ -364,7 +360,6 @@ function render() {
   byId('sources').innerHTML = link(labels.study,sources.study) + link(labels.rescue,sources.emergency);
   renderArticles();
   renderRegion();
-  openGuide(location.hash.slice(1),false);
 }
 
 input.addEventListener('input',() => { active = -1; renderSuggestions(); });
@@ -389,7 +384,7 @@ byId('search').addEventListener('submit',event => {
   if (!popup.hidden && active >= 0 && matches[active]) { selectTopic(matches[active].id); return; }
   submitted = input.value.trim().slice(0,150);
   closeSuggestions();
-  updateURL('guides',true);
+  updateURL(true);
   renderArticles();
   byId('guide-heading').focus();
 });
@@ -397,7 +392,7 @@ byId('clear-search').addEventListener('click',() => {
   input.value = '';
   submitted = '';
   closeSuggestions();
-  updateURL('guides',true);
+  updateURL(true);
   renderArticles();
   byId('guide-heading').focus();
 });
@@ -442,7 +437,7 @@ function updateBackTop() {
 }
 window.addEventListener('scroll',updateBackTop,{passive:true});
 backTop.addEventListener('click',() => {
-  updateURL('#home',true);
+  updateURL(true);
   smoothScrollTo(byId('home'));
 });
 regionField.addEventListener('change',() => {
@@ -466,30 +461,14 @@ byId('articles').addEventListener('change',event => {
   rentPlace = city[0];
   updateRentRow();
 });
-window.addEventListener('hashchange',() => openGuide(location.hash.slice(1),false));
 document.addEventListener('click',event => {
-  const guide = event.target.closest('a[data-guide]');
-  if (guide) {
-    event.preventDefault();
-    openGuide(guide.dataset.guide,true);
-    return;
-  }
-  const cashLink = event.target.closest('a[href="#regional-exchange"]');
-  if (cashLink) {
-    event.preventDefault();
-    const cash = byId('regional-exchange');
-    cash.open = true;
-    updateURL('#regional-exchange',true);
-    smoothScrollTo(cash);
-    return;
-  }
-  const nav = event.target.closest('.site-header nav a[href^="#"]');
-  if (!nav) return;
-  const hash = nav.getAttribute('href');
-  const target = byId(hash.slice(1));
+  const scrollLink = event.target.closest('a[data-scroll]');
+  if (!scrollLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const target = byId(scrollLink.dataset.scroll);
   if (!target) return;
   event.preventDefault();
-  updateURL(hash,true);
+  if (target.id === 'regional-exchange') target.open = true;
+  updateURL(true);
   smoothScrollTo(target);
 });
 window.addEventListener('popstate',() => {
@@ -503,4 +482,10 @@ window.addEventListener('popstate',() => {
 });
 input.value = submitted;
 render();
+if (initialSection) {
+  openGuide(initialSection,false);
+  const target = byId(initialSection);
+  if (target) requestAnimationFrame(() => window.scrollTo(0,Math.max(0,target.getBoundingClientRect().top + window.scrollY - 12)));
+}
+updateURL();
 updateBackTop();
