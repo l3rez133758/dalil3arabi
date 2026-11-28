@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Россия рядом — практический справочник для арабоязычных студентов по всей России.">
+  <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111d1a" media="(prefers-color-scheme: dark)">
+  <title>Россия рядом | روسيا معك</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="content.js"></script>
+  <script defer src="regions.js"></script>
+  <script defer src="region-directory.js"></script>
+  <script defer src="arrival-housing.js"></script>
+  <script defer src="rent-prices.js"></script>
+  <script defer src="arabic-copy.js"></script>
+  <script defer src="mosques.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body id="home">
+  <a class="skip" id="skip" href="#main">Перейти к содержанию</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="wordmark" href="#home"><span lang="ru">Россия рядом</span><span class="brand-sep" aria-hidden="true"> / </span><span lang="ar" dir="rtl">روسيا معك</span></a>
+      <nav aria-label="Навигация">
+        <a href="#sections" id="nav-topics">Темы</a>
+        <a href="#regions" id="nav-regions">Регионы</a>
+        <a href="#faq" id="nav-faq">Вопросы</a>
+        <span class="support-nav"><a href="#support" id="nav-support">Поддержка</a><span class="support-popover">SUPPORT</span></span>
+      </nav>
+      <div class="language" role="group" aria-label="Язык / اللغة">
+        <button type="button" lang="ru" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="hero-flags"><img src="russia-flag.svg" alt="Флаг России" id="flag-russia"><img src="arab-league.svg" alt="Флаг Лиги арабских государств" id="flag-arab-league"><span id="audience-label">Для арабоязычных студентов по всей России</span></div>
+          <h1 id="title">Жизнь и учёба в России</h1>
+          <p id="intro">Практический справочник для арабоязычных студентов по всей стране.</p>
+        </div>
+        <div class="hero-aside">
+          <figure class="hero-photo"><img src="hero-students.png" alt="Иллюстрация арабоязычных студентов у российского университета" id="hero-image" width="1660" height="934" fetchpriority="high"></figure>
+        <form class="search" id="search" role="search">
+          <label for="query" id="search-label">Найти раздел</label>
+          <div class="search-field">
+            <input id="query" type="search" maxlength="150" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+            <button type="submit" id="find">Найти</button>
+          </div>
+          <ul id="suggestions" role="listbox" hidden></ul>
+          <p id="search-status" role="status"></p>
+        </form>
+        </div>
+      </div>
+    </section>
+    <div class="wrap">
+      <section class="routes" aria-label="Маршруты студентов" id="routes"></section>
+      <section class="section" aria-labelledby="sections">
+        <h2 id="sections">Все темы</h2>
+        <div id="topics" class="topic-groups"></div>
+      </section>
+      <section class="section" id="regions" aria-labelledby="region-heading">
+        <div class="section-top">
+          <div><h2 id="region-heading">Ваш регион</h2><p id="region-intro"></p></div>
+          <div class="region-field"><label id="region-label" for="region">Выбрать регион</label><select id="region"></select></div>
+        </div>
+        <div id="region-content"></div>
+      </section>
+      <section class="section" id="guides" aria-labelledby="guide-heading">
+        <h2 id="guide-heading" tabindex="-1">Инструкции</h2>
+        <p id="guide-status" role="status"></p>
+        <button id="clear-search" class="secondary" type="button" hidden>Сбросить поиск</button>
+        <div id="articles"></div>
+      </section>
+      <section class="section questions" id="faq" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Вопросы и ответы</h2>
+        <div id="questions"></div>
+      </section>
+      <section class="section about" id="about-project" aria-labelledby="about">
+        <h2 id="about">О проекте</h2>
+        <p id="about-body"></p>
+      </section>
+      <section class="section support" id="support" aria-labelledby="support-heading">
+        <h2 id="support-heading">Поддержка</h2>
+        <p id="support-body">Контакт для вопросов и предложений появится здесь.</p>
+        <span class="support-placeholder" aria-label="Адрес поддержки появится позже">SUPPORT</span>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <div class="footer-row"><p id="footer"></p><div id="sources"></div></div>
+    <div class="footer-flags" aria-label="Флаги России и стран Лиги арабских государств">
+      <img src="russia-flag.svg" alt="Россия / روسيا" loading="lazy"><img src="arab-league.svg" alt="Лига арабских государств / جامعة الدول العربية" loading="lazy">
+      <img src="flags/dz.svg" alt="Алжир / الجزائر" loading="lazy"><img src="flags/bh.svg" alt="Бахрейн / البحرين" loading="lazy">
+      <img src="flags/km.svg" alt="Коморы / جزر القمر" loading="lazy"><img src="flags/dj.svg" alt="Джибути / جيبوتي" loading="lazy">
+      <img src="flags/eg.svg" alt="Египет / مصر" loading="lazy"><img src="flags/iq.svg" alt="Ирак / العراق" loading="lazy">
+      <img src="flags/jo.svg" alt="Иордания / الأردن" loading="lazy"><img src="flags/kw.svg" alt="Кувейт / الكويت" loading="lazy">
+      <img src="flags/lb.svg" alt="Ливан / لبنان" loading="lazy"><img src="flags/ly.svg" alt="Ливия / ليبيا" loading="lazy">
+      <img src="flags/mr.svg" alt="Мавритания / موريتانيا" loading="lazy"><img src="flags/ma.svg" alt="Марокко / المغرب" loading="lazy">
+      <img src="flags/om.svg" alt="Оман / عُمان" loading="lazy"><img src="flags/ps.svg" alt="Палестина / فلسطين" loading="lazy">
+      <img src="flags/qa.svg" alt="Катар / قطر" loading="lazy"><img src="flags/sa.svg" alt="Саудовская Аравия / السعودية" loading="lazy">
+      <img src="flags/so.svg" alt="Сомали / الصومال" loading="lazy"><img src="flags/sd.svg" alt="Судан / السودان" loading="lazy">
+      <img src="flags/sy.svg" alt="Сирия / سوريا" loading="lazy"><img src="flags/tn.svg" alt="Тунис / تونس" loading="lazy">
+      <img src="flags/ae.svg" alt="ОАЭ / الإمارات" loading="lazy"><img src="flags/ye.svg" alt="Йемен / اليمن" loading="lazy">
+    </div>
+    <div class="partner-logos" aria-label="Логотипы партнёров">
+      <div class="partner-logo academy-logo"><img src="presidential-academy.png" alt="Президентская академия РАНХиГС" loading="lazy"></div>
+      <div class="partner-logo airin-logo"><img src="airin-dubna.png" alt="Айрин Дубна" loading="lazy"></div>
+    </div>
+  </div></footer>
+  <button class="back-top" id="back-top" type="button" aria-label="Наверх" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-7 7 7M12 7v11"/></svg></button>
+  <noscript><span lang="ru">Для поиска и смены языка включите JavaScript.</span> <span lang="ar" dir="rtl">لتشغيل البحث وتغيير اللغة، فعّل JavaScript.</span></noscript>
+</body>
+</html>

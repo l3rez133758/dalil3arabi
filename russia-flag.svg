@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" role="img" aria-label="Флаг России">
+  <rect width="30" height="20" fill="#fff"/>
+  <path fill="#0039a6" d="M0 6.667h30v6.666H0z"/>
+  <path fill="#d52b1e" d="M0 13.333h30V20H0z"/>
+</svg>
