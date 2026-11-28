@@ -4,14 +4,6 @@ export const extras = [
     id: 'delivery', group: 'food',
     ru: ['Доставка продуктов и готовой еды', `Выберите свой город и адрес в приложении, проверьте состав корзины, стоимость, срок и способ оплаты до подтверждения заказа. Доступность и условия зависят от адреса и времени. Для общежития укажите корпус, подъезд и место встречи с курьером. Если заказ не доставлен или продукты испорчены, сохраните чек и фото и обратитесь в поддержку сервиса.
 
-### Доставка продуктов
-
-[Самокат](https://samokat.ru/) · [Ozon Fresh](https://www.ozon.ru/fresh/) · [ВкусВилл](https://vkusvill.ru/) · [Яндекс Лавка](https://lavka.yandex.ru/) · [Купер](https://kuper.ru/) · [Пятёрочка](https://5ka.ru/) · [Магнит](https://magnit.ru/) · [Лента](https://lenta.com/) · [Перекрёсток](https://www.perekrestok.ru/) · [Впрок](https://www.vprok.ru/) · [METRO](https://online.metro-cc.ru/) · [Ашан](https://www.auchan.ru/) · [Азбука вкуса](https://av.ru/) · [Глобус](https://www.globus.ru/) · [О’КЕЙ](https://www.okmarket.ru/). Список справочный: перед заказом проверьте работу сервиса в вашем городе на его официальном сайте.
-
-### Готовая еда
-
-[Яндекс Еда](https://eda.yandex.ru/) и [Деливери](https://market-delivery.yandex.ru/) собирают предложения разных заведений. У [Додо Пиццы](https://dodopizza.ru/), [Вкусно — и точка](https://vkusnoitochka.ru/), [ROSTIC’S](https://rostics.ru/) и [Бургер Кинг](https://burgerkingrus.ru/) могут быть собственные каналы заказа. Проверяйте состав блюда и доставку по вашему адресу.
-
 ### Первый заказ
 
 1. Откройте официальный сайт или приложение сервиса; проверьте, требуется ли номер телефона.
@@ -21,14 +13,6 @@ export const extras = [
 
 Полезные слова: «доставка» — التوصيل; «подъезд» — مدخل المبنى; «корпус» — مبنى/جناح; «чек» — إيصال.`],
     ar: ['توصيل المواد الغذائية والوجبات', `اختر مدينتك وعنوانك في التطبيق، ثم راجع محتويات السلة والسعر ووقت التوصيل وطريقة الدفع قبل تأكيد الطلب. تختلف الخدمات والشروط بحسب العنوان والوقت. عند الطلب إلى السكن الجامعي، اذكر المبنى والمدخل ومكان لقاء المندوب. إذا لم يصل الطلب أو كانت المنتجات تالفة، احتفظ بالإيصال والصور وتواصل مع دعم الخدمة.
-
-### توصيل البقالة
-
-[Самокат](https://samokat.ru/) · [Ozon Fresh](https://www.ozon.ru/fresh/) · [ВкусВилл](https://vkusvill.ru/) · [Яндекс Лавка](https://lavka.yandex.ru/) · [Купер](https://kuper.ru/) · [Пятёрочка](https://5ka.ru/) · [Магнит](https://magnit.ru/) · [Лента](https://lenta.com/) · [Перекрёсток](https://www.perekrestok.ru/) · [Впрок](https://www.vprok.ru/) · [METRO](https://online.metro-cc.ru/) · [Ашан](https://www.auchan.ru/) · [Азбука вкуса](https://av.ru/) · [Глобус](https://www.globus.ru/) · [О’КЕЙ](https://www.okmarket.ru/). هذه قائمة إرشادية؛ تحقّق من توفر كل خدمة في مدينتك عبر موقعها الرسمي.
-
-### وجبات جاهزة
-
-تجمع [Яндекс Еда](https://eda.yandex.ru/) و[Деливери](https://market-delivery.yandex.ru/) عروض مطاعم مختلفة. قد تتوفر قنوات طلب خاصة لدى [Додо Пицца](https://dodopizza.ru/) و[Вкусно — и точка](https://vkusnoitochka.ru/) و[ROSTIC’S](https://rostics.ru/) و[Бургер Кинг](https://burgerkingrus.ru/). راجع مكونات الوجبة وإمكانية التوصيل إلى عنوانك.
 
 ### طلبك الأول
 
@@ -163,3 +147,18 @@ export const extras = [
     keys: ['приложение','интернет','сервис','не работает','карты','app','تطبيق','انترنت','لا يعمل']
   }
 ];
+
+export const foodServices = {
+  groceries: [
+    ['Самокат','https://samokat.ru/'],['Ozon Fresh','https://www.ozon.ru/fresh/'],['ВкусВилл','https://vkusvill.ru/'],
+    ['Яндекс Лавка','https://lavka.yandex.ru/'],['Купер','https://kuper.ru/'],['Пятёрочка','https://5ka.ru/'],
+    ['Магнит','https://magnit.ru/'],['Лента','https://lenta.com/'],['Перекрёсток','https://www.perekrestok.ru/'],
+    ['Впрок','https://www.vprok.ru/'],['METRO','https://online.metro-cc.ru/'],['Ашан','https://www.auchan.ru/'],
+    ['Азбука вкуса','https://av.ru/'],['Глобус','https://www.globus.ru/'],['О’КЕЙ','https://www.okmarket.ru/']
+  ],
+  meals: [
+    ['Яндекс Еда','https://eda.yandex.ru/'],['Деливери','https://market-delivery.yandex.ru/'],
+    ['Додо Пицца','https://dodopizza.ru/'],['Вкусно — и точка','https://vkusnoitochka.ru/'],
+    ['ROSTIC’S','https://rostics.ru/'],['Бургер Кинг','https://burgerkingrus.ru/']
+  ]
+};
