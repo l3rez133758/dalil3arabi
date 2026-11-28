@@ -50,8 +50,6 @@ h3 { font-size: 1.2rem; line-height: 1.42; }
 .header-row nav a { display: inline-block; color: var(--ink); text-decoration: none; font-weight: 600; transition: color .22s ease, transform .22s ease; }
 .header-row nav a:hover, .header-row nav a:focus-visible { color: var(--accent); transform: translateY(-2px); }
 .support-nav { position: relative; }
-.support-popover { position: absolute; z-index: 6; inset-block-start: calc(100% + 13px); inset-inline-end: 0; padding: 9px 16px; background: var(--ink); color: var(--paper); border-radius: 5px; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .22s ease, transform .22s ease, visibility .22s ease; box-shadow: 0 12px 20px #102b2826; }
-.support-nav:hover .support-popover, .support-nav:focus-within .support-popover { opacity: 1; visibility: visible; transform: translateY(0); }
 .language { display: flex; direction: ltr; gap: 3px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .language button { min-height: 37px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); }
 .language button[aria-pressed="true"] { background: var(--accent); color: var(--button-ink); }
@@ -145,8 +143,6 @@ summary:hover { color: var(--green); padding-inline-start: 4px; }
 .partner-logo { box-sizing: border-box; display: flex; align-items: center; justify-content: center; margin: 0; width: min(100%,310px); min-height: 160px; padding: 12px 20px; border: 1px solid #c5d1c2; border-radius: 6px; background: #e3e9de; color: #1d2721; }
 .partner-logo img { display: block; max-width: 100%; object-fit: contain; }
 .academy-logo img { width: 260px; height: 136px; object-fit: cover; }
-.airin-logo { flex-direction: column; }
-.airin-logo img { width: 210px; height: 72px; }
 .back-top { position: fixed; z-index: 5; right: max(16px,env(safe-area-inset-right)); bottom: max(18px,env(safe-area-inset-bottom)); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--accent); box-shadow: 0 5px 18px #102b2833; opacity: 0; visibility: hidden; transform: translateY(10px); pointer-events: none; transition: opacity .22s ease, transform .22s ease, visibility .22s ease; }
 .back-top.visible { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
 .back-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
