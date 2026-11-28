@@ -157,7 +157,7 @@ summary:hover { color: var(--green); padding-inline-start: 4px; }
 @keyframes language-fade-in { from { opacity: 0; } }
 .support { background: linear-gradient(90deg, var(--support-a), var(--support-b)); padding-inline: 23px; margin-block: 26px; border: 1px solid var(--support-line); border-radius: 8px; }
 .support p { max-width: 70ch; margin-top: 6px; }
-.support-placeholder { display: inline-block; margin-top: 16px; padding: 8px 15px; border: 1px solid var(--green); color: var(--green); border-radius: 4px; font-weight: 700; letter-spacing: .1em; }
+.support-placeholder { display: inline-block; margin-top: 16px; padding: 8px 15px; border: 1px solid var(--green); color: var(--green); border-radius: 4px; font-weight: 700; letter-spacing: .01em; }
 .footer-row, #sources { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
 
 @media (prefers-color-scheme: dark) {
