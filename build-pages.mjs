@@ -30,7 +30,7 @@ const groups = [
   { slug: 'emergency', title: ['Экстренная помощь', 'المساعدة في حالات الطوارئ'], ids: ['emergency'] }
 ];
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const summary = value => String(value).replace(/\[[^\]]+\]\([^)]*\)/g,' ').replace(/[#*|`]/g,' ').replace(/\s+/g,' ').trim().slice(0,155);
+const summary = value => String(value).replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[#*|`]/g,' ').replace(/\s+/g,' ').trim().slice(0,155);
 const searchTerms = value => [...new Set(String(value).replace(/https?:\/\/[^\s)]+/g,' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(word=>word.length>2))].join(' ');
 const footerFlags = `<img src="russia-flag.svg" alt="Россия / روسيا">${visaCountries.map(([ru,ar,,flag])=>`<img src="flags/${flag}.svg" alt="${escape(ru)} / ${escape(ar)}" loading="lazy">`).join('')}`;
 const inline = value => escape(value)
