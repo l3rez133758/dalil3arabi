@@ -125,6 +125,8 @@ summary:hover { color: var(--green); padding-inline-start: 4px; }
 .guide-body table { border-collapse: collapse; width: 100%; }
 .guide-body th, .guide-body td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: start; }
 .guide-body th { vertical-align: top; }
+.visa-country { display: inline-flex; align-items: center; gap: 9px; }
+.visa-country img { flex: none; width: 28px; height: 19px; object-fit: cover; border: 1px solid var(--line); border-radius: 2px; }
 .guide-body caption { text-align: start; color: var(--muted); padding-block: 4px 8px; }
 .rent-price { white-space: nowrap; }
 .rent-table-all { min-width: 39rem; }

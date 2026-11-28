@@ -81,16 +81,16 @@ nenets|Ненецкий автономный округ|دائرة نينيتس 
 khanty-mansi|Ханты-Мансийский автономный округ — Югра|دائرة خانتي مانسي ذاتية الحكم — يوغرا|Ханты-Мансийск|خانتي مانسيسك
 chukotka|Чукотский автономный округ|دائرة تشوكوتكا ذاتية الحكم|Анадырь|أنادير
 yamalo-nenets|Ямало-Ненецкий автономный округ|دائرة يامالو نينيتس ذاتية الحكم|Салехард|ساليخارد
-crimea|Крым|شبه جزيرة القرم|Симферополь|سيمفروبول|territory
-sevastopol|Севастополь|سيفاستوبول|Севастополь|سيفاستوبول|territory
-donetsk|Донецкая область|مقاطعة دونيتسك|Донецк|دونيتسك|territory
-luhansk|Луганская область|مقاطعة لوغانسك|Луганск|لوغانسك|territory
-zaporizhzhia|Запорожская область|مقاطعة زابوريجيا|Запорожье|زابوريجيا|territory
-kherson|Херсонская область|مقاطعة خيرسون|Херсон|خيرسون|territory`;
+crimea|Крым|شبه جزيرة القرم|Симферополь|سيمفروبول
+sevastopol|Севастополь|سيفاستوبول|Севастополь|سيفاستوبول
+donetsk|Донецкая область|مقاطعة دونيتسك|Донецк|دونيتسك
+luhansk|Луганская область|مقاطعة لوغانسك|Луганск|لوغانسك
+zaporizhzhia|Запорожская область|مقاطعة زابوريجيا|Запорожье|زابوريجيا
+kherson|Херсонская область|مقاطعة خيرسون|Херсон|خيرسون`;
 
 const regionDirectory = regionDirectoryText.split('\n').map(line => {
-  const [id, ru, ar, city, cityAr, status] = line.split('|');
-  return { id, name: [ru, ar], city: [city, cityAr], disputed: status === 'territory' };
+  const [id, ru, ar, city, cityAr] = line.split('|');
+  return { id, name: [ru, ar], city: [city, cityAr] };
 });
 const detailedRegions = new Map(window.guideRegions.map(item => [item.id, item]));
 window.guideRegions = regionDirectory.map(item => ({ ...item, ...detailedRegions.get(item.id) }));

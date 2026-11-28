@@ -39,8 +39,7 @@ const text = {
     cashMap: 'Найти обмен валют на Яндекс Картах', transportMap: 'Найти остановки и транспорт на карте', studyMap: 'Найти вузы на карте', mosqueMap: 'Найти мечети на карте',
     lookupNote: 'Карты показывают результаты поиска. Уточните у отделения, есть ли касса, принимает ли она вашу валюту и нужна ли запись.',
     roster: 'Регионы России',
-    registry: 'Перечень Росстата', territorialNote: 'Территория включена в российские справочники, её статус оспаривается. Здесь приведены справочные ссылки. Условия въезда и доступность услуг уточняйте отдельно.',
-    territorialSource: 'Документы Генеральной Ассамблеи ООН', original: 'Адрес для поиска на карте',
+    registry: 'Перечень Росстата', original: 'Адрес для поиска на карте',
     visaTable: 'Условия для 22 арабских стран', country: 'Гражданство', short: 'Краткий въезд по обычному паспорту',
     visaDate: 'Сверено с таблицей МИД 28 ноября 2026 года. Для поездки на учёбу уточните у вуза и консульства путь оформления учебной визы.',
     regular: 'Обычная виза', electronic: 'Обычная виза или электронная виза для разрешённых целей',
@@ -83,8 +82,7 @@ const text = {
     cashMap: 'ابحث عن صرف العملات على خرائط ياندكس', transportMap: 'ابحث عن المحطات والنقل على الخريطة', studyMap: 'ابحث عن الجامعات على الخريطة', mosqueMap: 'ابحث عن المساجد على الخريطة',
     lookupNote: 'تعرض الخرائط نتائج البحث. اسأل الفرع عمّا إذا كان لديه شباك للصرف النقدي، وهل يقبل عملتك، وهل تحتاج إلى موعد.',
     roster: 'مناطق روسيا',
-    registry: 'قائمة هيئة الإحصاء الروسية', territorialNote: 'ترد هذه المنطقة في الأدلة الروسية ووضعها محل نزاع. الروابط للاستعلام. تحقّق على حدة من شروط الدخول وتوفر الخدمات.',
-    territorialSource: 'وثائق الجمعية العامة للأمم المتحدة', original: 'العنوان الروسي للبحث على الخريطة',
+    registry: 'قائمة هيئة الإحصاء الروسية', original: 'العنوان الروسي للبحث على الخريطة',
     visaTable: 'شروط الدخول لمواطني 22 دولة عربية', country: 'الجنسية', short: 'الزيارة القصيرة بجواز سفر عادي',
     visaDate: 'رُوجعت قائمة وزارة الخارجية في 28 نوفمبر 2026. إذا كنت قادمًا للدراسة، فاسأل الجامعة والقنصلية عن إجراءات تأشيرة الدراسة.',
     regular: 'تأشيرة عادية', electronic: 'تأشيرة عادية أو إلكترونية للأغراض المسموح بها',
@@ -190,8 +188,9 @@ function guideLinks(ids) {
 }
 function visaTable() {
   const labels = t();
-  const rows = countries.map(([ru,ar,regime]) => '<tr><th scope="row">' + escaped(localized([ru,ar])) +
-    '</th><td>' + escaped(labels[regime]) + '</td></tr>').join('');
+  const rows = countries.map(([ru,ar,regime,flag]) => '<tr><th scope="row"><span class="visa-country"><img src="flags/' +
+    escaped(flag) + '.svg" alt="" width="28" height="19" loading="lazy"><span>' + escaped(localized([ru,ar])) +
+    '</span></span></th><td>' + escaped(labels[regime]) + '</td></tr>').join('');
   return '<details class="subguide"><summary>' + labels.visaTable + '</summary><div class="table-wrap"><table><caption>' +
     labels.visaDate + '</caption><thead><tr><th scope="col">' + labels.country + '</th><th scope="col">' +
     labels.short + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>';
@@ -260,12 +259,6 @@ function regionLookup(current) {
 }
 function renderRegion() {
   const current = regions.find(item => item.id === region);
-  if (current?.disputed) {
-    byId('region-content').innerHTML = '<section class="lookup"><p>' + t().territorialNote + '</p><p>' +
-      link(t().registry,officialRegions) + ' · ' + link(t().territorialSource,'https://www.un.org/en/ga/sessions/emergency11th.shtml') +
-      ' · ' + link(t().lookUp,cbr) + '</p></section>' + regionLookup(current);
-    return;
-  }
   const featured = ['moscow-city','tatarstan','petersburg'];
   const selections = current ? [current] : [...regions].sort((a,b) => {
     const aRank = featured.indexOf(a.id);
