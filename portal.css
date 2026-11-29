@@ -25,10 +25,10 @@ html[dir="rtl"] .portal-hero h1{letter-spacing:0;line-height:1.35}html[dir="rtl"
 .service-grid{margin-block:12px 25px}.service-card{min-height:130px;gap:5px}.service-card small{color:var(--muted);font-size:.85rem}.service-card span{font-size:.85rem;font-weight:700;color:var(--accent)}.portal-disclaimer{font-size:.85rem;color:var(--muted);padding-block:5px 20px}.portal-about{display:flex;justify-content:space-between;align-items:end;gap:30px}.portal-about>div{max-width:65ch}.portal-about p:not(.eyebrow){color:var(--muted)}.portal-about>a{font-weight:700;white-space:nowrap}.emergency-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:15px}.emergency-numbers a{display:block;padding:9px 12px;border:1px solid #a7372e;border-radius:5px;background:var(--paper);font-weight:700;text-decoration:none}@media(max-width:600px){.portal-about{display:block}.portal-about>a{display:inline-block;margin-top:18px}.emergency-numbers{grid-template-columns:1fr}}
 
 /* Hero artwork, quiet geometric backdrop and direct category reading. */
-html[data-theme="light"]{--hero-wash:#e8ecdf;--partner-mat:#e6ddc8;--partner-border:#c4b99d}
-html[data-theme="dark"]{--hero-wash:#19372b;--partner-mat:#d8ccb4;--partner-border:#a99878}
+html[data-theme="light"]{--hero-wash:#e8ecdf;--hero-ornament:url("arabesque-tile-light.svg");--partner-mat:#e6ddc8;--partner-border:#c4b99d}
+html[data-theme="dark"]{--hero-wash:#19372b;--hero-ornament:url("arabesque-tile.svg");--partner-mat:#d8ccb4;--partner-border:#a99878}
 .portal-hero{position:relative;isolation:isolate;min-height:610px}
-.portal-hero::before{content:"";position:absolute;inset-block:0;inset-inline:calc(50% - 50vw);z-index:-1;pointer-events:none;background:linear-gradient(125deg,var(--hero-wash),transparent 75%),url("arabesque-tile.svg") repeat;background-size:auto,176px 176px;opacity:.55}
+.portal-hero::before{content:"";position:absolute;inset-block:0;inset-inline:calc(50% - 50vw);z-index:-1;pointer-events:none;background:linear-gradient(125deg,var(--hero-wash),transparent 75%),var(--hero-ornament) repeat;background-size:auto,176px 176px;opacity:.55}
 .portal-hero-art{width:100%;box-shadow:0 16px 42px #0d211925}
 .portal-hero-art img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
 .hero-art-caption{display:none}

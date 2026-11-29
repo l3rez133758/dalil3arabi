@@ -15,6 +15,7 @@ function applyPreferences(){
   document.querySelector('#portal-theme').setAttribute('aria-label',language==='ar'?'تغيير المظهر':'Сменить тему');
   const input=document.querySelector('#portal-query');if(input)input.placeholder=language==='ar'?'الوثائق، السكن، الطعام الحلال…':'Документы, жильё, халяль…';
   const regionSearch=document.querySelector('#region-query');if(regionSearch)regionSearch.placeholder=language==='ar'?'موسكو، قازان، أوفا…':'Москва, Казань, Уфа…';
+  const cityCustom=document.querySelector('#map-city-custom');if(cityCustom)cityCustom.placeholder=cityCustom.dataset[`placeholder${language==='ar'?'Ar':'Ru'}`];
   const backToTop=document.querySelector('#back-to-top');if(backToTop){const label=language==='ar'?'العودة إلى أعلى الصفحة':'Наверх';backToTop.setAttribute('aria-label',label);backToTop.title=label}
   const heading=document.querySelector('h1[data-ru][data-ar]');if(heading)document.title=`${heading.dataset[language]} · Россия рядом | روسيا معك`;
   document.dispatchEvent(new Event('portal-language-change'));
@@ -24,27 +25,34 @@ document.querySelector('#portal-theme').addEventListener('click',()=>{const anim
 if(!store.get('guide-theme'))matchMedia('(prefers-color-scheme: dark)').addEventListener('change',event=>{theme=event.matches?'dark':'light';applyPreferences()});
 const region=document.querySelector('#portal-region');
 if(region){region.value=store.get('guide-region')||'';region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href})}
-const mapRegion=document.querySelector('#map-region'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
+const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCityCustom=document.querySelector('#map-city-custom'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 if(mapFrame){
   const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback');
-  const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-region');
+  const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
   const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
+  const populateCities=()=>{const selected=mapRegion.selectedOptions[0],cities=(selected.dataset.cities||selected.dataset.city).split('|').filter(Boolean),savedCity=new URLSearchParams(location.search).get('city')||((store.get('guide-map-region')===mapRegion.value)?store.get('guide-map-city'):'');mapCity.replaceChildren(...cities.map(city=>{const option=document.createElement('option');option.value=city;option.textContent=city;return option}));if(savedCity&&cities.includes(savedCity))mapCity.value=savedCity;mapCityCustom.value=savedCity&&!cities.includes(savedCity)?savedCity:''};
+  populateCities();
   const updateMap=()=>{
-    const selected=mapRegion.selectedOptions[0],city=selected.dataset.city,cityAr=selected.dataset.cityAr;
+    const selected=mapRegion.selectedOptions[0],city=mapCityCustom.value.trim()||mapCity.value||selected.dataset.city,cityAr=city===selected.dataset.city?selected.dataset.cityAr:city;
     const query=`${city} ${mapCategory.value}`;
     const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
     if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
     mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
     mapCapital.textContent=language==='ar'?`نعرض: ${cityAr}`:`Показываем: ${city}`;
     mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
+    store.set('guide-map-region',mapRegion.value);store.set('guide-map-city',city);store.set('guide-region',mapRegion.value);
+    const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);params.set('city',city);params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
   };
   mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
-  mapRegion.addEventListener('change',()=>{store.set('guide-region',mapRegion.value);updateMap()});
+  mapRegion.addEventListener('change',()=>{populateCities();updateMap()});
+  mapCity.addEventListener('change',()=>{mapCityCustom.value='';updateMap()});
+  mapCityCustom.addEventListener('change',updateMap);
   mapCategory.addEventListener('change',updateMap);
   document.addEventListener('portal-language-change',updateMap);
   updateMap();
 }
+document.querySelectorAll('a[data-map-category]').forEach(link=>{const url=new URL(link.href,location.href),storedRegion=store.get('guide-map-region')||store.get('guide-region'),forcedRegion=link.dataset.mapRegion,region=forcedRegion||storedRegion,storedCity=store.get('guide-map-city');if(region)url.searchParams.set('region',region);if(storedCity&&(!forcedRegion||store.get('guide-map-region')===forcedRegion))url.searchParams.set('city',storedCity);url.searchParams.set('category',link.dataset.mapCategory);link.href=url.href});
 const backToTop=document.querySelector('#back-to-top');
 if(backToTop){
   const sync=()=>{const visible=scrollY>Math.max(280,innerHeight*.55);backToTop.classList.toggle('is-visible',visible);backToTop.setAttribute('aria-hidden',String(!visible));backToTop.tabIndex=visible?0:-1};

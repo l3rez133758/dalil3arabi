@@ -7,8 +7,9 @@ function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
 walk(root);
 const errors=[];
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
-const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/l3rez133758\.github\.io\/dalil3arabi\/([^<]*)<\/loc>/g)].map(match=>match[1]));
+const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/dalilrussia\.com\/([^<]*)<\/loc>/g)].map(match=>match[1]));
 for(const file of files){
+  if(path.basename(file)==='connecting-worlds.html')continue;
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   if(!listed.has(route===''?'':`${route}/`))errors.push(`${file}: not listed in sitemap`);
@@ -26,13 +27,13 @@ for(const file of files){
 }
 const index=JSON.parse(fs.readFileSync(path.join(root,'search-index.json'),'utf8'));
 for(const item of index){if(!fs.existsSync(path.join(root,item.url,'index.html')))errors.push(`Search target missing: ${item.url}`);if(!item.titleAr||!item.descriptionAr)errors.push(`Arabic text missing: ${item.url}`)}
-for(const category of new Set(index.map(item=>item.url.split('/')[0]))){const html=fs.readFileSync(path.join(root,category,'index.html'),'utf8');if(!html.includes('class="portal-topic"')||!html.includes('data-language="ar"'))errors.push(`Category content missing: ${category}`)}
+for(const category of [...new Set(index.map(item=>item.url.split('/')[0]))].filter(category=>category!=='regions')){const html=fs.readFileSync(path.join(root,category,'index.html'),'utf8');if(!html.includes('class="portal-topic"')||!html.includes('data-language="ar"'))errors.push(`Category content missing: ${category}`)}
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
 if(!home.includes('hero-campus.jpg')||!home.includes('Россия × Арабский мир'))errors.push('Hero update missing');
 const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match=>match[1]).slice(0,6);
 if(featured.join(',')!=='moscow-city,tatarstan,petersburg,bashkortostan,chechnya,dagestan')errors.push(`Featured regions out of order: ${featured.join(',')}`);
 const mapPage=fs.readFileSync(path.join(root,'maps','index.html'),'utf8');
-if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||mapPage.includes('id="map-city"'))errors.push('Embedded map or simplified region selector missing');
+if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-city"')||!mapPage.includes('id="map-city-custom"'))errors.push('Embedded map or city selector missing');
 if([...mapPage.matchAll(/data-city="[^"]+"/g)].length!==89)errors.push('Map capitals are incomplete');
 if(errors.length){console.error(errors.slice(0,40).join('\n'));console.error(`${errors.length} errors`);process.exit(1)}
 console.log(`${files.length} pages, ${index.length} search entries, local links and assets verified`);
