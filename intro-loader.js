@@ -4,7 +4,7 @@
   const key='connecting-worlds-seen-v1',root=document.documentElement;
   try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{return}
   const asset=new URL('connecting-worlds.html',document.currentScript.src);
-  asset.search='?v=3';
+  asset.search='?v=4';
   const style=document.createElement('style');
   style.textContent='html.cw-pending::after{content:"";position:fixed;inset:0;z-index:9998;background:#061711}html.cw-playing{overflow:hidden}#connecting-worlds{position:fixed;inset:0;z-index:9999;background:#061711;opacity:1;transition:opacity .7s ease}#connecting-worlds.cw-leaving{opacity:0;pointer-events:none}#connecting-worlds iframe{display:block;border:0;width:100%;height:100%}@media(prefers-reduced-motion:reduce){#connecting-worlds{transition:none}}';
   document.head.append(style);root.classList.add('cw-pending');
