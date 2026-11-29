@@ -5,7 +5,7 @@ let html=source.replace(/<div class="site" id="site">[\s\S]*?<\/footer><\/div>/,
 html=html.replace('Пропустить ↗','Пропустить / <span lang="ar" dir="rtl">تخطّي</span>');
 html=html.replace('<style>','<style>\nhtml,body{overflow:hidden;height:100%}.intro{display:block!important}.intro.closing{clip-path:none!important;visibility:visible!important}.motion-choice{position:absolute;inset:35% 8% auto;text-align:center;z-index:6;color:#c4dbc7}.motion-choice button{padding:14px 22px;border:1px solid #a3c6ac;border-radius:30px;color:#f0f4ec;background:#123b2b;font:inherit}.motion-choice p{line-height:1.7}\n');
 // Use local official artwork at its native aspect ratio, never an approximate emblem.
-html=html.replace(/const flags=\[0,1\][\s\S]*?function flagMorph/,`const flags=['russia-flag.svg','intro-league.svg'].map(src=>{const image=new Image();image.src=src;return image});
+html=html.replace(/const flags=\[0,1\][\s\S]*?function flagMorph/,`const flags=['russia-flag.svg','intro-league.svg'].map((src,k)=>{const bitmap=document.createElement('canvas');bitmap.width=720;bitmap.height=k?360:480;bitmap.naturalWidth=720;bitmap.naturalHeight=bitmap.height;bitmap.complete=false;const image=new Image();image.onload=()=>{bitmap.getContext('2d').drawImage(image,0,0,bitmap.width,bitmap.height);bitmap.complete=true};image.src=src;return bitmap});
 function flagMorph`);
 html=html.replace('fh=fw*2/3','fh=fw*(k?1/2:2/3)');
 html=html.replace('ctx.drawImage(flags[k],u*720,0,720/N,480,a[0],top,dx+.65,ht);','if(!flags[k].complete||!flags[k].naturalWidth)continue;ctx.drawImage(flags[k],u*flags[k].naturalWidth,0,flags[k].naturalWidth/N,flags[k].naturalHeight,a[0],top,dx+.65,ht);');
