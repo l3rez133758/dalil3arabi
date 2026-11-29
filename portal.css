@@ -69,3 +69,10 @@ html.theme-changing,html.theme-changing *{transition-property:background-color,c
 .back-to-top:hover{background:var(--mast)}
 @media(max-width:760px){.map-layout{grid-template-columns:1fr}.map-layout .map-form{padding:18px}.map-embed iframe{height:520px;min-height:0}}
 @media(prefers-reduced-motion:reduce){html.theme-changing,html.theme-changing *, .map-embed iframe,.back-to-top{transition:none!important}}
+
+/* Compact topic navigation with consistent line icons. */
+.home-topics{gap:12px}
+.home-topics .topic-card{min-height:118px;padding:16px 18px;gap:12px}
+.topic-icon{display:block;flex:none;width:28px;height:28px;color:var(--accent)}
+.home-topics .topic-card strong{font-size:1rem;line-height:1.35}
+@media(max-width:600px){.home-topics .topic-card{min-height:76px;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:14px 16px}.topic-icon{width:26px;height:26px}}
