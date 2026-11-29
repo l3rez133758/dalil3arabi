@@ -15,7 +15,7 @@ function fixture(seen=false,reduced=false){
 const repeat=fixture(true);assert.equal(repeat.nodes.length,0,'Repeat visits must not create a frame');
 const fresh=fixture();fresh.events.DOMContentLoaded();
 const frame=fresh.nodes.find(n=>n.tag==='iframe'),host=fresh.nodes.find(n=>n.id==='connecting-worlds');
-assert.equal(frame.src,'https://example.org/portal/connecting-worlds.html');assert.equal(fresh.main.inert,true);
+assert.equal(frame.src,'https://example.org/portal/connecting-worlds.html?v=3');assert.equal(fresh.main.inert,true);
 fresh.events.message({origin:'https://evil.example',source:frame.contentWindow,data:{type:'connecting-worlds-finished'}});assert(!fresh.classes.has('cw-leaving'));
 fresh.events.message({origin:'https://example.org',source:frame.contentWindow,data:{type:'connecting-worlds-finished'}});
 assert(fresh.classes.has('cw-leaving'));fresh.timers.find(t=>t.ms===720).fn();assert(host.removed);assert(!fresh.main.inert);assert(!fresh.classes.has('cw-playing'));
@@ -25,7 +25,7 @@ const html=fs.readFileSync('dist/connecting-worlds.html','utf8'),script=html.mat
 assert(!html.includes('id="site"'));assert(!script.includes('https://'));assert(html.includes('تخطّي'));assert(script.includes('fh=fw*(k?1/2:2/3)'));
 assert(script.includes('w<650?160:260'));assert(script.includes('w<650||!ready?1000/30:1000/60'));
 assert(script.includes('function launch()'));
-assert(fs.readFileSync('dist/index.html','utf8').includes('intro-loader.js?v=1'));
+assert(fs.readFileSync('dist/index.html','utf8').includes('intro-loader.js?v=3'));
 assert(!fs.readFileSync('dist/maps/index.html','utf8').includes('intro-loader.js'));
 const delayed=fixture();delayed.timers[0].fn();delayed.events.DOMContentLoaded();assert(!delayed.nodes.some(n=>n.tag==='iframe'));
 console.log('Session, exit, timeout and script checks passed. Animated modes require browser verification.');
