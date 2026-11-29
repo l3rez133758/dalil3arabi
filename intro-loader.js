@@ -25,7 +25,7 @@
       const remove=()=>{host.remove();siblings.forEach((node,index)=>node.inert=inertBefore[index]);root.classList.remove('cw-playing');if(previous&&previous!==document.body)previous.focus({preventScroll:true});else document.querySelector('.wordmark')?.focus({preventScroll:true})};
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)remove();else setTimeout(remove,720);
     };
-    const message=event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='connecting-worlds-finished')cleanup()};
+    const message=event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='connecting-worlds-choice')clearTimeout(watchdog);if(event.data?.type==='connecting-worlds-playing'){clearTimeout(watchdog);setTimeout(()=>cleanup(),12000)}if(event.data?.type==='connecting-worlds-finished')cleanup()};
     const escape=event=>{if(event.key==='Escape')cleanup()};
     addEventListener('message',message);addEventListener('keydown',escape);addEventListener('pagehide',cleanup);frame.addEventListener('error',cleanup);
   },{once:true});
