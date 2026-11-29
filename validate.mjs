@@ -9,20 +9,23 @@ const errors=[];
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/dalilrussia\.com\/([^<]*)<\/loc>/g)].map(match=>match[1]));
 for(const file of files){
-  if(path.basename(file)==='connecting-worlds.html')continue;
+  if(['connecting-worlds.html','404.html'].includes(path.basename(file)))continue;
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
-  if(!listed.has(route===''?'':`${route}/`))errors.push(`${file}: not listed in sitemap`);
-  if(!/<html lang="ru"/.test(html)||!/<meta name="description"/.test(html)||!/<h1[ >]/.test(html))errors.push(`${file}: missing page metadata or H1`);
+  const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  if(!listed.has(route===''?'':`${route}/`)&&canonical===`https://dalilrussia.com/${route?`${route}/`:''}`)errors.push(`${file}: not listed in sitemap`);
+  const language=route==='ar'||route.startsWith('ar/')?'ar':'ru';
+  if(!html.includes(`<html lang="${language}"`)||!/<meta name="description"/.test(html)||!/<h1[ >]/.test(html))errors.push(`${file}: missing page metadata or H1`);
   if(!html.includes('id="back-to-top"'))errors.push(`${file}: back-to-top control missing`);
   for(const [,ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
     if(/^(?:https?:|mailto:|tel:|#|data:)/.test(ref))continue;
-    const target=path.resolve(path.dirname(file),ref.split(/[?#]/)[0]);
+    const clean=ref.split(/[?#]/)[0];
+    const target=clean.startsWith('/')?path.resolve(root,`.${clean}`):path.resolve(path.dirname(file),clean);
     if(!target.startsWith(root))errors.push(`${file}: escaped root ${ref}`);
     else if(!fs.existsSync(target))errors.push(`${file}: missing ${ref}`);
   }
   for(const [,attributes] of html.matchAll(/<a\b([^>]*)>/g)){
-    if(/\bhref="https?:\/\//i.test(attributes)&&!/\btarget="_blank"/.test(attributes))errors.push(`${file}: external link does not open a new tab`);
+    if(/\bhref="https?:\/\//i.test(attributes)&&!/\bhref="https:\/\/dalilrussia\.com\//.test(attributes)&&!/\btarget="_blank"/.test(attributes))errors.push(`${file}: external link does not open a new tab`);
   }
 }
 const index=JSON.parse(fs.readFileSync(path.join(root,'search-index.json'),'utf8'));

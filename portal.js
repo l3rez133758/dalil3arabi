@@ -1,6 +1,6 @@
 const root=document.documentElement;
 const store={get(key){try{return localStorage.getItem(key)}catch{return null}},set(key,value){try{localStorage.setItem(key,value)}catch{}}};
-let language=store.get('guide-language')==='ar'?'ar':'ru';
+let language=location.pathname.startsWith('/ar/')?'ar':'ru';
 let theme=store.get('guide-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const pageRoot=new URL(document.querySelector('.wordmark').href);
 const assetQuery=new URL(document.currentScript.src).search;
@@ -11,19 +11,33 @@ function applyPreferences(){
   document.querySelectorAll('[data-language]').forEach(node=>node.hidden=node.dataset.language!==language);
   document.querySelectorAll('[data-ru][data-ar]').forEach(node=>node.textContent=node.dataset[language]);
   document.querySelector('#portal-language').textContent=language==='ar'?'RU':'العربية';
+  document.querySelector('#portal-language').href=language==='ar'?location.pathname.replace(/^\/ar\//,'/')+location.search:`/ar${location.pathname}${location.search}`;
   document.querySelector('#portal-language').setAttribute('aria-label',language==='ar'?'تغيير اللغة':'Сменить язык');
   document.querySelector('#portal-theme').setAttribute('aria-label',language==='ar'?'تغيير المظهر':'Сменить тему');
   const input=document.querySelector('#portal-query');if(input)input.placeholder=language==='ar'?'الوثائق، السكن، الطعام الحلال…':'Документы, жильё, халяль…';
   const regionSearch=document.querySelector('#region-query');if(regionSearch)regionSearch.placeholder=language==='ar'?'موسكو، قازان، أوفا…':'Москва, Казань, Уфа…';
+  const regionSelectSearch=document.querySelector('#portal-region-query');if(regionSelectSearch)regionSelectSearch.placeholder=language==='ar'?'موسكو، قازان…':'Москва, Казань…';
   const backToTop=document.querySelector('#back-to-top');if(backToTop){const label=language==='ar'?'العودة إلى أعلى الصفحة':'Наверх';backToTop.setAttribute('aria-label',label);backToTop.title=label}
   const heading=document.querySelector('h1[data-ru][data-ar]');if(heading)document.title=`${heading.dataset[language]} · Россия рядом | روسيا معك`;
   document.dispatchEvent(new Event('portal-language-change'));
 }
-document.querySelector('#portal-language').addEventListener('click',()=>{document.body.classList.add('language-changing');language=language==='ru'?'ar':'ru';store.set('guide-language',language);applyPreferences();setTimeout(()=>document.body.classList.remove('language-changing'),220)});
+document.querySelector('#portal-language').addEventListener('click',()=>store.set('guide-language',language==='ru'?'ar':'ru'));
 document.querySelector('#portal-theme').addEventListener('click',()=>{const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(animate){root.classList.add('theme-changing');void root.offsetWidth}theme=theme==='dark'?'light':'dark';store.set('guide-theme',theme);applyPreferences();if(animate)setTimeout(()=>root.classList.remove('theme-changing'),460)});
 if(!store.get('guide-theme'))matchMedia('(prefers-color-scheme: dark)').addEventListener('change',event=>{theme=event.matches?'dark':'light';applyPreferences()});
 const region=document.querySelector('#portal-region');
-if(region){region.value=store.get('guide-region')||'';region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href})}
+if(region){
+  const regionQuery=document.querySelector('#portal-region-query');
+  const allOptions=[...region.options].map(option=>option.cloneNode(true));
+  if(regionQuery){
+    regionQuery.hidden=false;
+    regionQuery.addEventListener('input',()=>{
+      const query=regionQuery.value.trim().toLocaleLowerCase();
+      region.replaceChildren(...allOptions.filter(option=>!option.value||`${option.dataset.ru} ${option.dataset.ar}`.toLocaleLowerCase().includes(query)).map(option=>option.cloneNode(true)));
+    });
+  }
+  region.value=store.get('guide-region')||'';
+  region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href});
+}
 const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 if(mapFrame){
   const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback');
@@ -86,5 +100,5 @@ function near(a,b){if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)
 function score(item,query){const words=tokens(query),title=tokens(item.title+' '+item.titleAr),keys=tokens(item.keys.join(' ')),body=tokens(item.text+' '+item.textAr),category=tokens(item.category.join(' '));const normalized=normalize(query);const variants=normalized+' '+normalized.split(' ').map(word=>/^[\u0621-\u064a]/u.test(word)?word.replace(/^(?:و|ب)?لل/u,'').replace(/^(?:و|ب|ل)?ال/u,'').replace(/^(?:و|ب|ل)(?=.{3,})/u,''):word).join(' ');const extra=synonyms.filter(([pattern])=>pattern.test(variants)).flatMap(([,ids])=>ids);let points=extra.includes(item.url.split('/').at(-2))?18:0;for(const word of words){const match=list=>list.some(value=>value===word||value.startsWith(word)||(word.startsWith(value)&&value.length>3));if(match(title))points+=10;else if(match(keys))points+=7;else if(match(category))points+=3;else if(match(body))points+=1;else if([...title,...keys].some(value=>near(value,word)))points+=2}return points}
 function element(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
 function showMatches(query,target,max=8){if(!target)return;target.replaceChildren();if(!query.trim()){target.hidden=true;return}const ranked=index.map(item=>({item,points:score(item,query)})).filter(entry=>entry.points>0).sort((a,b)=>b.points-a.points);const minimum=ranked[0]?.points>=5?3:1;const found=ranked.filter(entry=>entry.points>=minimum).slice(0,max);if(!found.length){target.append(element('p',language==='ar'?'لم نعثر على نتيجة. جرّب كلمات أخرى أو تصفّح الأقسام.':'Ничего не найдено. Попробуйте другие слова или выберите раздел.'));target.hidden=false;return}for(const {item} of found){const link=element('a',undefined,'search-result');link.href=new URL(item.url,pageRoot).href;link.append(element('strong',language==='ar'?item.titleAr:item.title));link.append(element('small',language==='ar'?item.category[1]:item.category[0]));link.append(element('span',language==='ar'?item.descriptionAr:item.description));target.append(link)}target.hidden=false}
-if(form&&input){fetch(new URL(`search-index.json${assetQuery}`,pageRoot)).then(response=>{if(!response.ok)throw Error(response.status);return response.json()}).then(data=>{index=data;const q=new URLSearchParams(location.search).get('q');if(q)input.value=q;if(input.value){showMatches(input.value,results,25);showMatches(input.value,suggestions,5)}}).catch(()=>{if(results)results.textContent=language==='ar'?'تعذّر تحميل البحث. تصفّح الأقسام من الصفحة الرئيسية.':'Не удалось загрузить поиск. Выберите раздел на главной.'});input.addEventListener('input',()=>showMatches(input.value,suggestions,5));form.addEventListener('submit',event=>{event.preventDefault();const q=input.value.trim();if(!q)return;if(results){showMatches(q,results,25);history.replaceState(null,'',`?q=${encodeURIComponent(q)}`)}else location.href=new URL(`search/?q=${encodeURIComponent(q)}`,pageRoot).href});document.addEventListener('portal-language-change',()=>{if(input.value){showMatches(input.value,results,25);showMatches(input.value,suggestions,5)}})}
+if(form&&input){fetch(`/search-index.json${assetQuery}`).then(response=>{if(!response.ok)throw Error(response.status);return response.json()}).then(data=>{index=data;const q=new URLSearchParams(location.search).get('q');if(q)input.value=q;if(input.value){showMatches(input.value,results,25);showMatches(input.value,suggestions,5)}}).catch(()=>{if(results)results.textContent=language==='ar'?'تعذّر تحميل البحث. تصفّح الأقسام من الصفحة الرئيسية.':'Не удалось загрузить поиск. Выберите раздел на главной.'});input.addEventListener('input',()=>showMatches(input.value,suggestions,5));form.addEventListener('submit',event=>{event.preventDefault();const q=input.value.trim();if(!q)return;if(results){showMatches(q,results,25);history.replaceState(null,'',`?q=${encodeURIComponent(q)}`)}else location.href=new URL(`search/?q=${encodeURIComponent(q)}`,pageRoot).href});document.addEventListener('portal-language-change',()=>{if(input.value){showMatches(input.value,results,25);showMatches(input.value,suggestions,5)}})}
 applyPreferences();
