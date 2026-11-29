@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root=fs.existsSync(path.resolve('dist','content.js'))?path.resolve('dist'):process.cwd();
+const root=process.env.PORTAL_OUTPUT_ROOT?path.resolve(process.env.PORTAL_OUTPUT_ROOT):fs.existsSync(path.resolve('dist','content.js'))?path.resolve('dist'):process.cwd();
 const files=[];
-function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const name=path.join(dir,entry.name);if(entry.isDirectory())walk(name);else if(entry.name.endsWith('.html'))files.push(name)}}
+function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(dir===root&&entry.name==='dist')continue;const name=path.join(dir,entry.name);if(entry.isDirectory())walk(name);else if(entry.name.endsWith('.html'))files.push(name)}}
 walk(root);
 const errors=[];
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
@@ -33,7 +33,7 @@ if(!home.includes('hero-campus.jpg')||!home.includes('Россия × Арабс
 const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match=>match[1]).slice(0,6);
 if(featured.join(',')!=='moscow-city,tatarstan,petersburg,bashkortostan,chechnya,dagestan')errors.push(`Featured regions out of order: ${featured.join(',')}`);
 const mapPage=fs.readFileSync(path.join(root,'maps','index.html'),'utf8');
-if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-city"')||!mapPage.includes('id="map-city-custom"'))errors.push('Embedded map or city selector missing');
+if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-city"')||mapPage.includes('id="map-city-custom"'))errors.push('Embedded map or city selector missing');
 if([...mapPage.matchAll(/data-city="[^"]+"/g)].length!==89)errors.push('Map capitals are incomplete');
 if(errors.length){console.error(errors.slice(0,40).join('\n'));console.error(`${errors.length} errors`);process.exit(1)}
 console.log(`${files.length} pages, ${index.length} search entries, local links and assets verified`);

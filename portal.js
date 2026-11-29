@@ -30,7 +30,7 @@ if(mapFrame){
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
   const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
-  const populateCities=()=>{const selected=mapRegion.selectedOptions[0],cities=(selected.dataset.cities||selected.dataset.city).split('|').filter(Boolean),savedCity=new URLSearchParams(location.search).get('city')||((store.get('guide-map-region')===mapRegion.value)?store.get('guide-map-city'):'');const empty=document.createElement('option');empty.value='';empty.textContent=language==='ar'?'اختر المدينة':'Выберите город';mapCity.replaceChildren(empty,...cities.map(city=>{const option=document.createElement('option');option.value=city;option.textContent=city;return option}));if(savedCity&&cities.includes(savedCity))mapCity.value=savedCity};
+  const populateCities=(restore=true)=>{const selected=mapRegion.selectedOptions[0],cities=(selected.dataset.cities||selected.dataset.city).split('|').filter(Boolean),savedCity=restore?(new URLSearchParams(location.search).get('city')||((store.get('guide-map-region')===mapRegion.value)?store.get('guide-map-city'):'')):'';const empty=document.createElement('option');empty.value='';empty.textContent=language==='ar'?'اختر المدينة':'Выберите город';mapCity.replaceChildren(empty,...cities.map(city=>{const option=document.createElement('option');option.value=city;option.textContent=city;return option}));if(savedCity&&cities.includes(savedCity))mapCity.value=savedCity};
   populateCities();
   const updateMap=()=>{
     const selected=mapRegion.selectedOptions[0],city=mapCity.value,place=city||selected.dataset.ru,placeAr=city||selected.dataset.ar;
@@ -44,7 +44,7 @@ if(mapFrame){
     const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);if(city)params.set('city',city);else params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
   };
   mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
-  mapRegion.addEventListener('change',()=>{populateCities();updateMap()});
+  mapRegion.addEventListener('change',()=>{store.set('guide-map-city','');const params=new URLSearchParams(location.search);params.delete('city');history.replaceState(null,'',`?${params}`);populateCities(false);updateMap()});
   mapCity.addEventListener('change',updateMap);
   mapCategory.addEventListener('change',updateMap);
   document.addEventListener('portal-language-change',()=>{populateCities();updateMap()});

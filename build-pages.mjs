@@ -6,7 +6,7 @@ import { extras, foodServices } from './portal-extra.mjs';
 import { renderMapPage } from './map-page.mjs';
 import { renderRegionPage } from './regional-page.mjs';
 
-const root = fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
+const root = process.env.PORTAL_OUTPUT_ROOT ? path.resolve(process.env.PORTAL_OUTPUT_ROOT) : fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
 const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
 const context = vm.createContext({ window: {} });
 for (const file of ['content.js', 'arrival-housing.js', 'arabic-copy.js', 'mosques.js', 'regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js']) {

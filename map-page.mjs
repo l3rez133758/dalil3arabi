@@ -1,10 +1,38 @@
-export function renderMapPage({bilingual,escape,regions,featuredRegionNames,mapCategories,regionalProfiles}) {
+// Cities at 100,000+ residents: Rosstat, Statistical Yearbook 2025, table 4.9.
+// Железногорск and Дубна are retained as explicitly requested student locations.
+const largeCities={
+  moscow:['Балашиха','Подольск','Мытищи','Химки','Люберцы','Королёв','Красногорск','Одинцово','Домодедово','Электросталь','Щёлково','Серпухов','Коломна','Долгопрудный','Раменское','Реутов','Пушкино','Жуковский','Орехово-Зуево','Видное','Ногинск','Дубна'],
+  rostov:['Таганрог','Шахты','Волгодонск','Новочеркасск','Батайск','Новошахтинск'],
+  stavropol:['Пятигорск','Кисловодск','Ессентуки','Невинномысск','Михайловск'],
+  bashkortostan:['Стерлитамак','Салават','Нефтекамск','Октябрьский'],
+  chelyabinsk:['Магнитогорск','Златоуст','Миасс','Копейск'],
+  dagestan:['Хасавюрт','Дербент','Каспийск'],
+  ingushetia:['Назрань'],
+  tatarstan:['Набережные Челны','Нижнекамск','Альметьевск'],
+  krasnodar:['Сочи','Новороссийск','Армавир'],
+  primorye:['Уссурийск','Находка','Артём'],
+  sverdlovsk:['Нижний Тагил','Каменск-Уральский','Первоуральск'],
+  'khanty-mansi':['Сургут','Нижневартовск','Нефтеюганск'],
+  crimea:['Керчь','Евпатория'],
+  'altai-krai':['Бийск','Рубцовск'],
+  vladimir:['Ковров','Муром'],volgograd:['Волжский','Камышин'],
+  irkutsk:['Братск','Ангарск'],kemerovo:['Новокузнецк','Прокопьевск'],
+  'nizhny-novgorod':['Дзержинск','Арзамас'],samara:['Тольятти','Сызрань'],
+  saratov:['Энгельс','Балаково'],chuvashia:['Новочебоксарск'],
+  'yamalo-nenets':['Новый Уренгой','Ноябрьск'],krasnoyarsk:['Норильск'],
+  perm:['Березники'],khabarovsk:['Комсомольск-на-Амуре'],
+  arkhangelsk:['Северодвинск'],belgorod:['Старый Оскол'],
+  vologda:['Череповец'],kaluga:['Обнинск'],novosibirsk:['Бердск'],
+  leningrad:['Мурино'],
+  orenburg:['Орск'],tomsk:['Северск'],tula:['Новомосковск'],
+  ulyanovsk:['Димитровград'],yaroslavl:['Рыбинск'],
+  kursk:['Железногорск']
+};
+export function renderMapPage({bilingual,escape,regions,featuredRegionNames,mapCategories}) {
   const options=regions.map(item=>{
     if(!item.city?.[0])throw new Error(`Missing capital for ${item.id}`);
     const [ru,ar]=featuredRegionNames[item.id]||item.name;
-    const additional={moscow:['Дубна','Мытищи','Балашиха','Подольск'],tatarstan:['Набережные Челны','Альметьевск'],sverdlovsk:['Нижний Тагил','Каменск-Уральский'],kursk:['Железногорск','Курчатов','Льгов']}[item.id]||[];
-    const listed=(regionalProfiles[item.id]?.studentCities?.[0]||'').split(/,|;| и /).map(city=>city.trim()).filter(city=>city&&city.length<48);
-    const cities=[...new Set([item.city[0],...additional,...listed])];
+    const cities=[...new Set([item.city[0],...(largeCities[item.id]||[])])];
     return `<option value="${escape(item.id)}" data-city="${escape(item.city[0])}" data-city-ar="${escape(item.city[1])}" data-cities="${escape(cities.join('|'))}" data-ru="${escape(ru)}" data-ar="${escape(ar)}"${item.id==='moscow-city'?' selected':''}>${escape(ru)}</option>`;
   }).join('');
   const categoryOptions=mapCategories.map(([ru,ar,query])=>`<option value="${escape(query)}" data-ru="${escape(ru)}" data-ar="${escape(ar)}">${escape(ru)}</option>`).join('');
