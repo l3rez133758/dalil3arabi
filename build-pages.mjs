@@ -37,6 +37,23 @@ const groups = [
   { slug: 'culture', title: ['Культура и молитвенные пространства', 'الثقافة وأماكن الصلاة'], ids: ['culture', 'mosques'] },
   { slug: 'emergency', title: ['Экстренная помощь', 'المساعدة في حالات الطوارئ'], ids: ['emergency'] }
 ];
+const topicIcons = {
+  arrival: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M5 12h14M11 11v2h2v-2"/>',
+  documents: '<path d="M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h4M9 12h6M9 16h6"/>',
+  education: '<path d="m2 9 10-5 10 5-10 5L2 9ZM6 11v6c4 3 8 3 12 0v-6M22 9v7"/>',
+  housing: '<path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9ZM9 21v-7h6v7"/>',
+  career: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12c5 3 13 3 18 0M11 14h2"/>',
+  finance: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 16h4"/>',
+  mobile: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  transport: '<rect x="5" y="3" width="14" height="16" rx="2"/><path d="M5 12h14M8 16h2m4 0h2M8 19v2m8-2v2M8 7h8"/>',
+  food: '<path d="M3 12h18c0 5-4 9-9 9s-9-4-9-9ZM5 9h14M8 4v3m4-4v4m4-3v3"/>',
+  shopping: '<path d="M5 8h14l1 13H4L5 8ZM9 9V6a3 3 0 0 1 6 0v3"/>',
+  daily: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7m-3.5-3.5h7"/>',
+  health: '<path d="M20.8 5.6a5.3 5.3 0 0 0-7.5 0L12 6.9l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 22l8.8-8.9a5.3 5.3 0 0 0 0-7.5ZM12 10v7m-3.5-3.5h7"/>',
+  culture: '<path d="M4 21V10l8-6 8 6v11H4ZM9 21v-6a3 3 0 0 1 6 0v6M2 21h20M12 2v2"/>',
+  emergency: '<path d="M12 3a5 5 0 0 0-5 5v3c0 2-1 4-3 6h16c-2-2-3-4-3-6V8a5 5 0 0 0-5-5ZM9 20h6M12 6v5m-2.5-2.5h5"/>'
+};
+const topicIcon = slug => `<svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${topicIcons[slug]}</svg>`;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const summary = value => String(value).replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[#*|`]/g,' ').replace(/\s+/g,' ').trim().slice(0,155);
 const searchTerms = value => [...new Set(String(value).replace(/https?:\/\/[^\s)]+/g,' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(word=>word.length>2))].join(' ');
@@ -124,7 +141,7 @@ ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.
   const category=`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1 data-ru="${escape(group.title[0])}" data-ar="${escape(group.title[1])}">${escape(group.title[0])}</h1>${contents}${group.ids.map(id=>articleOnCategory(group,id)).join('')}`;
   write(group.slug, page({ title: group.title[0], description: group.title[0], depth: 1, pagePath: `${group.slug}/`, content: category }));
 }
-const homeCards = groups.map(group => `<a class="portal-card" href="${group.slug}/"><strong>${bilingual(...group.title)}</strong></a>`).join('');
+const homeCards = groups.map(group => `<a class="portal-card topic-card" href="${group.slug}/">${topicIcon(group.slug)}<strong>${bilingual(...group.title)}</strong></a>`).join('');
 const featuredRegionNames = {
   'moscow-city':['Москва','موسكو'],'tatarstan':['Казань · Татарстан','قازان · تتارستان'],
   'petersburg':['Санкт-Петербург','سانت بطرسبرغ'],'bashkortostan':['Уфа · Башкортостан','أوفا · باشكورتوستان'],
@@ -132,7 +149,7 @@ const featuredRegionNames = {
 };
 const regionOptions = regions.map(item => {const [ru,ar]=featuredRegionNames[item.id]||item.name;return `<option value="${escape(item.id)}" data-ru="${escape(ru)}" data-ar="${escape(ar)}">${escape(ru)}</option>`}).join('');
 const home = `<section class="portal-hero"><div class="portal-hero-copy"><div class="hero-flags"><img src="russia-flag.svg" alt=""><img src="arab-league.svg" alt="">${bilingual('Россия × Арабский мир','روسيا × العالم العربي')}</div><p class="eyebrow">${bilingual('Практический справочник','دليل عملي')}</p><h1>${bilingual('Жизнь и учёба в России','الحياة والدراسة في روسيا')}</h1><p>${bilingual('Проверенные отправные точки для арабоязычных студентов в любом регионе России: от въезда и жилья до учёбы и повседневной жизни.','نقاط بداية واضحة للطلاب الناطقين بالعربية في جميع مناطق روسيا: من الدخول والسكن إلى الدراسة والحياة اليومية.')}</p><form id="portal-search" role="search" action="search/"><label for="portal-query">${bilingual('Что вы хотите узнать?','ماذا تريد أن تعرف؟')}</label><div class="portal-search-row"><input id="portal-query" name="q" type="search" autocomplete="off" placeholder="Документы, жильё, халяль…"><button type="submit">${bilingual('Найти','بحث')}</button></div><div id="portal-suggestions" class="portal-suggestions" hidden></div></form></div><div class="portal-hero-art"><img src="hero-campus.jpg" alt="" width="1536" height="1024"><div class="hero-art-caption">Россия рядом <span lang="ar">· روسيا معك</span></div></div></section>
-<section class="portal-section"><div class="section-heading"><p class="eyebrow">${bilingual('Темы','المواضيع')}</p><h2>${bilingual('Найдите нужный раздел','ابحث عن القسم المناسب')}</h2></div><div class="portal-grid">${homeCards}</div></section>
+<section class="portal-section"><div class="section-heading"><p class="eyebrow">${bilingual('Темы','المواضيع')}</p><h2>${bilingual('Найдите нужный раздел','ابحث عن القسم المناسب')}</h2></div><div class="portal-grid home-topics">${homeCards}</div></section>
 <section class="portal-section portal-quick"><div><p class="eyebrow">${bilingual('Начните здесь','ابدأ هنا')}</p><h2>${bilingual('Первые важные шаги','الخطوات الأولى المهمة')}</h2><p>${bilingual('Короткий маршрут от подготовки поездки до первых дней после прибытия.','مسار مختصر من الاستعداد للسفر حتى الأيام الأولى بعد الوصول.')}</p></div><div class="quick-links"><a href="arrival/visa/">${bilingual('Проверить въезд и визу','تحقّق من الدخول والتأشيرة')}</a><a href="housing/housing/">${bilingual('Найти жильё','ابحث عن سكن')}</a><a href="documents/documents/">${bilingual('Разобраться с документами','افهم إجراءات الوثائق')}</a><a href="finance/money/">${bilingual('Подготовить оплату','جهّز وسائل الدفع')}</a></div></section>
 <section class="portal-section portal-region"><div><p class="eyebrow">${bilingual('Вся Россия','جميع أنحاء روسيا')}</p><h2>${bilingual('Выберите свой регион','اختر منطقتك')}</h2><p>${bilingual('Местные источники, кассы обмена и полезные учреждения.','مصادر محلية ومكاتب صرف ومؤسسات مفيدة.')}</p></div><div><label for="portal-region">${bilingual('Регион','المنطقة')}</label><select id="portal-region"><option value="">${bilingual('Выберите регион','اختر المنطقة')}</option>${regionOptions}</select><a class="text-link" href="regions/">${bilingual('Все регионы','جميع المناطق')}</a></div></section>
 <section class="portal-section emergency-prompt"><strong>112</strong><div><h2>${bilingual('Нужна срочная помощь?','هل تحتاج إلى مساعدة عاجلة؟')}</h2><p>${bilingual('Экстренные номера и короткие инструкции на двух языках.','أرقام الطوارئ وتعليمات قصيرة باللغتين.')}</p></div><a class="primary" href="emergency/emergency/">${bilingual('Открыть помощь','افتح صفحة الطوارئ')}</a></section><section class="portal-section portal-about"><div><p class="eyebrow">${bilingual('О проекте','عن المشروع')}</p><h2>${bilingual('Помогаем освоиться в России','نساعدك على التأقلم في روسيا')}</h2><p>${bilingual('Справочник создан для арабоязычных студентов любых вузов и регионов России. Мы собираем практические инструкции и ссылки на первичные источники.','أُعدّ هذا الدليل للطلاب الناطقين بالعربية في مختلف جامعات ومناطق روسيا. نجمع إرشادات عملية وروابط إلى المصادر الأصلية.')}</p></div><a href="about/">${bilingual('Подробнее о проекте','المزيد عن المشروع')}</a></section>`;
