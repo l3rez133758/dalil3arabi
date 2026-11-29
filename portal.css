@@ -23,3 +23,32 @@ html[dir="rtl"] .portal-hero h1{letter-spacing:0;line-height:1.35}html[dir="rtl"
 .emergency-callout{padding:22px;border:2px solid #a7372e;border-radius:8px;margin-bottom:25px;background:var(--surface)}.emergency-callout>a{display:inline-block;background:#a7372e;color:#fff;text-decoration:none;font-weight:800;font-size:1.3rem;padding:12px 22px;border-radius:5px;margin-bottom:15px}.emergency-callout p{margin-block:8px}
 @media(max-width:600px){.portal-header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;overflow:visible;padding-bottom:0}.portal-header nav a{display:flex;align-items:center;min-height:40px;white-space:normal;line-height:1.2}.portal-header nav a:last-child{font-weight:800;color:#b7483c}}
 .service-grid{margin-block:12px 25px}.service-card{min-height:130px;gap:5px}.service-card small{color:var(--muted);font-size:.85rem}.service-card span{font-size:.85rem;font-weight:700;color:var(--accent)}.portal-disclaimer{font-size:.85rem;color:var(--muted);padding-block:5px 20px}.portal-about{display:flex;justify-content:space-between;align-items:end;gap:30px}.portal-about>div{max-width:65ch}.portal-about p:not(.eyebrow){color:var(--muted)}.portal-about>a{font-weight:700;white-space:nowrap}.emergency-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:15px}.emergency-numbers a{display:block;padding:9px 12px;border:1px solid #a7372e;border-radius:5px;background:var(--paper);font-weight:700;text-decoration:none}@media(max-width:600px){.portal-about{display:block}.portal-about>a{display:inline-block;margin-top:18px}.emergency-numbers{grid-template-columns:1fr}}
+
+/* Hero artwork, quiet geometric backdrop and direct category reading. */
+html[data-theme="light"]{--hero-wash:#e8ecdf;--partner-mat:#e6ddc8;--partner-border:#c4b99d}
+html[data-theme="dark"]{--hero-wash:#19372b;--partner-mat:#d8ccb4;--partner-border:#a99878}
+.portal-hero{position:relative;isolation:isolate;min-height:610px}
+.portal-hero::before{content:"";position:absolute;inset-block:0;inset-inline:calc(50% - 50vw);z-index:-1;pointer-events:none;background:linear-gradient(125deg,var(--hero-wash),transparent 75%),url("arabesque-tile.svg") repeat;background-size:auto,176px 176px;opacity:.55}
+.portal-hero-art{width:100%;box-shadow:0 16px 42px #0d211925}
+.portal-hero-art img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
+.hero-art-caption{display:none}
+.portal-topic{max-width:82ch;padding-block:32px;border-top:1px solid var(--line);scroll-margin-top:30px}
+.portal-topic:first-of-type{border-top:0}
+.portal-topic h2[data-ru]{font-size:clamp(1.55rem,3vw,2.1rem);line-height:1.25;margin-block:0 26px}
+.portal-topic h2:not([data-ru]){font-size:1.35rem;margin-block:30px 12px}
+.portal-topic p,.portal-topic ul,.portal-topic ol{margin-block:0 1.25rem;line-height:1.75}
+.portal-topic .table-wrap{overflow-x:auto;margin-block:18px 30px}
+.portal-topic table{border-collapse:collapse;width:100%;min-width:520px}
+.portal-topic th,.portal-topic td{padding:.65rem;border-bottom:1px solid var(--line);text-align:start}
+.portal-topic .emergency-callout{margin-top:10px}
+.topic-jumps{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px 24px}
+.topic-jumps a{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);text-decoration:none;font-weight:700}
+.topic-jumps a:hover{border-color:var(--accent);background:var(--mast)}
+.map-city-hint{font-size:.84rem;color:var(--muted);line-height:1.45}
+.region-search-label{display:block;font-weight:700;margin-top:28px}
+#region-query{display:block;width:min(100%,500px);min-height:46px;margin-top:8px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+#region-empty{margin-block:24px;color:var(--muted)}
+.portal-partner{padding-block:28px 34px}
+.portal-partner img{width:min(330px,82vw);background:var(--partner-mat);border:1px solid var(--partner-border);border-radius:10px;padding:17px 22px;box-shadow:0 5px 18px #0d211916}
+@media(max-width:900px){.portal-hero{min-height:0}.portal-hero-art{max-width:720px}}
+@media(max-width:600px){.portal-hero::before{inset-inline:-16px;background-size:auto,132px 132px}.portal-topic{padding-block:25px}.portal-topic table{min-width:480px}}
