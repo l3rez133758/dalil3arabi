@@ -27,7 +27,8 @@ if(region){region.value=store.get('guide-region')||'';region.addEventListener('c
 const mapRegion=document.querySelector('#map-region'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 if(mapFrame){
   const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback');
-  const saved=store.get('guide-region');if(saved&&[...mapRegion.options].some(option=>option.value===saved))mapRegion.value=saved;
+  const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-region');
+  const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
   const updateMap=()=>{
     const selected=mapRegion.selectedOptions[0],city=selected.dataset.city,cityAr=selected.dataset.cityAr;

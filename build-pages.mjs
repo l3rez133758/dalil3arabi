@@ -4,11 +4,12 @@ import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { extras, foodServices } from './portal-extra.mjs';
 import { renderMapPage } from './map-page.mjs';
+import { renderRegionPage } from './regional-page.mjs';
 
 const root = fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
 const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
 const context = vm.createContext({ window: {} });
-for (const file of ['content.js', 'arrival-housing.js', 'arabic-copy.js', 'mosques.js', 'regions.js', 'region-directory.js', 'rent-prices.js']) {
+for (const file of ['content.js', 'arrival-housing.js', 'arabic-copy.js', 'mosques.js', 'regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 
@@ -21,6 +22,7 @@ const regions = [...context.window.guideRegions].sort((a,b) => {
 });
 const visaCountries = context.window.guideVisaCountries;
 const rentPrices = context.window.guideRentPrices;
+const regionalProfiles = context.window.guideRegionalProfiles;
 const groups = [
   { slug: 'arrival', title: ['Приезд и первые шаги', 'الوصول والخطوات الأولى'], ids: ['visa'] },
   { slug: 'documents', title: ['Документы и миграция', 'الوثائق والهجرة'], ids: ['documents'] },
@@ -185,17 +187,21 @@ write('faq',page({title:'Вопросы и ответы',description:'Часты
 
 const regionCards = regions.map(item => {const label=featuredRegionNames[item.id]||item.name;return `<a class="portal-card" href="${item.id}/" data-search="${escape([...item.name,...label].join(' '))}"><strong>${bilingual(...label)}</strong><span class="card-arrow" aria-hidden="true">↗</span></a>`}).join('');
 write('regions',page({title:'Регионы России',description:'Местная информация по регионам России',depth:1,pagePath:'regions/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1>${bilingual('Регионы России','مناطق روسيا')}</h1><p>${bilingual('Выберите город или регион, чтобы открыть местные справочные ссылки и доступные сведения об обмене наличных.','اختر مدينة أو منطقة للاطلاع على المصادر المحلية والمعلومات المتاحة عن صرف النقد.')}</p><label class="region-search-label" for="region-query">${bilingual('Найти город или регион','ابحث عن مدينة أو منطقة')}</label><input id="region-query" type="search" autocomplete="off" placeholder="Москва, Казань, Уфа…"><div class="portal-grid region-grid">${regionCards}</div><p id="region-empty" hidden>${bilingual('Ничего не найдено. Попробуйте другое название.','لا توجد نتائج. جرّب اسمًا آخر.')}</p>`}));
+const rentFor=item=>rentPrices.cities.find(row=>row[0]===item.city?.[0]||row[0]===item.name?.[0]||(item.id==='leningrad'&&row[0]==='Ленинградская область')||(item.id==='moscow'&&row[0]==='Московская область'));
 for(const item of regions){
-  const links=(item.links||[]).map(([ru,ar,url])=>`<li><a href="${escape(url)}">${bilingual(ru,ar)}</a></li>`).join('');
-  const cash=(item.cash||[]).map(entry=>`<div class="regional-office"><h3>${bilingual(...entry.name)}</h3><p>${bilingual(entry.address,entry.addressAr||entry.address)}</p><p><a href="${escape(entry.bank)}">${bilingual('Сайт банка','موقع البنك')}</a> · <a href="${escape(entry.map)}">${bilingual('Открыть в Яндекс Картах','افتح في خرائط ياندكس')}</a></p></div>`).join('');
-  const content=`<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual('Регионы','المناطق')}</a></nav><h1>${bilingual(...item.name)}</h1><p>${bilingual('Сверяйте часы работы, наличие услуги и текущие условия перед визитом.','تحقّق من ساعات العمل وتوفر الخدمة والشروط الحالية قبل الزيارة.')}</p><h2>${bilingual('Местные источники','مصادر محلية')}</h2><ul class="regional-links">${links}</ul><h2>${bilingual('Обмен наличных','صرف النقد')}</h2>${cash||`<p>${bilingual('Проверенных карточек касс пока нет.','لا تتوفر بيانات مؤكدة عن مكاتب الصرف حاليًا.')}</p>`}`;
-  write(`regions/${item.id}`,page({title:item.name[0],description:`Справочная информация: ${item.name[0]}`,depth:2,pagePath:`regions/${item.id}/`,content}));
+  const profile=regionalProfiles[item.id];
+  if(!profile)throw new Error(`Missing regional profile: ${item.id}`);
+  const content=renderRegionPage({item,profile,rent:rentFor(item),rentSources:rentPrices.sources,bilingual,escape});
+  write(`regions/${item.id}`,page({title:item.name[0],description:`Практический студенческий гид: ${item.name[0]}`,depth:2,pagePath:`regions/${item.id}/`,content}));
 }
 
-const searchIndex = topics.map(topic=>({title:topic.ru[0],titleAr:topic.ar[0],description:summary(topic.ru[1]),descriptionAr:summary(topic.ar[1]),text:searchTerms(topic.ru[1]),textAr:searchTerms(topic.ar[1]),keys:topic.keys||[],category:groupOf(topic.id).title,url:linkOf(topic.id)}));
+const searchIndex = [
+  ...topics.map(topic=>({title:topic.ru[0],titleAr:topic.ar[0],description:summary(topic.ru[1]),descriptionAr:summary(topic.ar[1]),text:searchTerms(topic.ru[1]),textAr:searchTerms(topic.ar[1]),keys:topic.keys||[],category:groupOf(topic.id).title,url:linkOf(topic.id)})),
+  ...regions.map(item=>{const profile=regionalProfiles[item.id],universityKeys=profile.universities.flatMap(entry=>entry.name);return {title:item.name[0],titleAr:item.name[1],description:`Региональный студенческий гид: ${item.city[0]}`,descriptionAr:`دليل الطالب الإقليمي: ${item.city[1]}`,text:searchTerms([item.name.join(' '),item.city.join(' '),profile.studentCities.join(' '),universityKeys.join(' '),'университет жильё транспорт мечеть больница МФЦ миграция халяль работа'].join(' ')),textAr:searchTerms([item.name[1],item.city[1],profile.studentCities[1],universityKeys.join(' '),'جامعة سكن نقل مسجد مستشفى هجرة حلال عمل'].join(' ')),keys:['регион',item.city[0],item.city[1],'منطقة'],category:['Регионы','المناطق'],url:`regions/${item.id}/`}})
+];
 fs.writeFileSync(path.join(root,'search-index.json'),JSON.stringify(searchIndex));
 write('search',page({title:'Поиск',description:'Поиск по справочнику Россия рядом',depth:1,pagePath:'search/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1>${bilingual('Поиск по справочнику','البحث في الدليل')}</h1><form id="portal-search" role="search"><label for="portal-query">${bilingual('Ваш вопрос','سؤالك')}</label><div class="portal-search-row"><input id="portal-query" type="search" autocomplete="off"><button type="submit">${bilingual('Найти','بحث')}</button></div></form><div id="portal-results" aria-live="polite"></div>`}));
-const mapCategories=[['Халяльные рестораны','مطاعم حلال','халяльный ресторан'],['Халяльные магазины','متاجر حلال','халяльный магазин'],['Арабские продукты','منتجات عربية','арабский продуктовый магазин'],['Супермаркеты','سوبرماركت','супермаркет'],['Студенческие столовые','مطاعم الطلاب','студенческая столовая'],['Мечети','المساجد','мечеть'],['Молитвенные комнаты','غرف الصلاة','молитвенная комната'],['Аптеки','الصيدليات','аптека'],['Больницы','المستشفيات','больница'],['Банки и банкоматы','البنوك والصرافات','банк банкомат'],['Университеты','الجامعات','университет']];
+const mapCategories=[['Халяльные рестораны','مطاعم حلال','халяльный ресторан'],['Халяльные магазины','متاجر حلال','халяльный магазин'],['Арабские продукты','منتجات عربية','арабские продукты'],['Супермаркеты','سوبرماركت','супермаркет'],['Студенческие столовые','مطاعم الطلاب','студенческая столовая'],['Мечети','المساجد','мечеть'],['Молитвенные комнаты','غرف الصلاة','молитвенная комната'],['Аптеки','الصيدليات','аптека'],['Больницы','المستشفيات','больница'],['Поликлиники','العيادات العامة','поликлиника'],['Банки и банкоматы','البنوك والصرافات','банк банкомат'],['Университеты','الجامعات','университет'],['Студенческие общежития','السكنات الجامعية','студенческое общежитие'],['Аренда жилья','إيجار السكن','аренда квартиры'],['Остановки транспорта','محطات النقل','остановка общественного транспорта'],['Такси','سيارات الأجرة','такси'],['Прокат велосипедов и самокатов','تأجير الدراجات والسكوترات','прокат велосипедов самокатов'],['Библиотеки','المكتبات','библиотека'],['Парки','الحدائق','парк'],['Музеи','المتاحف','музей'],['Молодёжные центры','مراكز الشباب','молодежный центр'],['Миграционные подразделения МВД','إدارات الهجرة','отдел по вопросам миграции МВД'],['МФЦ «Мои документы»','مراكز الخدمات МФЦ','МФЦ мои документы']];
 write('maps',page({title:'Поиск мест на карте',description:'Интерактивная карта полезных мест по регионам России',depth:1,pagePath:'maps/',content:renderMapPage({bilingual,escape,regions,featuredRegionNames,mapCategories})}));
 const urls=['',...groups.map(g=>`${g.slug}/`),...topics.map(t=>linkOf(t.id)),'regions/',...regions.map(r=>`regions/${r.id}/`),'faq/','support/','search/','maps/','about/'];
 fs.writeFileSync(path.join(root,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url=>`<url><loc>https://l3rez133758.github.io/dalil3arabi/${url}</loc></url>`).join('')}</urlset>`);
