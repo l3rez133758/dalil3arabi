@@ -13,6 +13,7 @@ for(const file of files){
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   if(!listed.has(route===''?'':`${route}/`))errors.push(`${file}: not listed in sitemap`);
   if(!/<html lang="ru"/.test(html)||!/<meta name="description"/.test(html)||!/<h1[ >]/.test(html))errors.push(`${file}: missing page metadata or H1`);
+  if(!html.includes('id="back-to-top"'))errors.push(`${file}: back-to-top control missing`);
   for(const [,ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
     if(/^(?:https?:|mailto:|tel:|#|data:)/.test(ref))continue;
     const target=path.resolve(path.dirname(file),ref.split(/[?#]/)[0]);
@@ -30,5 +31,8 @@ const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
 if(!home.includes('hero-campus.jpg')||!home.includes('Россия × Арабский мир'))errors.push('Hero update missing');
 const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match=>match[1]).slice(0,6);
 if(featured.join(',')!=='moscow-city,tatarstan,petersburg,bashkortostan,chechnya,dagestan')errors.push(`Featured regions out of order: ${featured.join(',')}`);
+const mapPage=fs.readFileSync(path.join(root,'maps','index.html'),'utf8');
+if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||mapPage.includes('id="map-city"'))errors.push('Embedded map or simplified region selector missing');
+if([...mapPage.matchAll(/data-city="[^"]+"/g)].length!==89)errors.push('Map capitals are incomplete');
 if(errors.length){console.error(errors.slice(0,40).join('\n'));console.error(`${errors.length} errors`);process.exit(1)}
 console.log(`${files.length} pages, ${index.length} search entries, local links and assets verified`);

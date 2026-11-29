@@ -14,18 +14,42 @@ function applyPreferences(){
   document.querySelector('#portal-language').setAttribute('aria-label',language==='ar'?'تغيير اللغة':'Сменить язык');
   document.querySelector('#portal-theme').setAttribute('aria-label',language==='ar'?'تغيير المظهر':'Сменить тему');
   const input=document.querySelector('#portal-query');if(input)input.placeholder=language==='ar'?'الوثائق، السكن، الطعام الحلال…':'Документы, жильё, халяль…';
-  const city=document.querySelector('#map-city');if(city)city.placeholder=language==='ar'?'موسكو':'Москва';
   const regionSearch=document.querySelector('#region-query');if(regionSearch)regionSearch.placeholder=language==='ar'?'موسكو، قازان، أوفا…':'Москва, Казань, Уфа…';
+  const backToTop=document.querySelector('#back-to-top');if(backToTop){const label=language==='ar'?'العودة إلى أعلى الصفحة':'Наверх';backToTop.setAttribute('aria-label',label);backToTop.title=label}
   const heading=document.querySelector('h1[data-ru][data-ar]');if(heading)document.title=`${heading.dataset[language]} · Россия рядом | روسيا معك`;
   document.dispatchEvent(new Event('portal-language-change'));
 }
 document.querySelector('#portal-language').addEventListener('click',()=>{document.body.classList.add('language-changing');language=language==='ru'?'ar':'ru';store.set('guide-language',language);applyPreferences();setTimeout(()=>document.body.classList.remove('language-changing'),220)});
-document.querySelector('#portal-theme').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';store.set('guide-theme',theme);applyPreferences()});
+document.querySelector('#portal-theme').addEventListener('click',()=>{const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(animate){root.classList.add('theme-changing');void root.offsetWidth}theme=theme==='dark'?'light':'dark';store.set('guide-theme',theme);applyPreferences();if(animate)setTimeout(()=>root.classList.remove('theme-changing'),460)});
 if(!store.get('guide-theme'))matchMedia('(prefers-color-scheme: dark)').addEventListener('change',event=>{theme=event.matches?'dark':'light';applyPreferences()});
 const region=document.querySelector('#portal-region');
 if(region){region.value=store.get('guide-region')||'';region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href})}
-const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapOpen=document.querySelector('#map-open');
-if(mapOpen){mapRegion.value=store.get('guide-region')||'';const updateMap=()=>{const place=mapCity.value.trim()||mapRegion.selectedOptions[0]?.dataset.ru||'';const query=[place,mapCategory.value].filter(Boolean).join(' ');mapOpen.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`};[mapRegion,mapCity,mapCategory].forEach(node=>node.addEventListener('input',updateMap));mapRegion.addEventListener('change',()=>store.set('guide-region',mapRegion.value));updateMap()}
+const mapRegion=document.querySelector('#map-region'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
+if(mapFrame){
+  const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback');
+  const saved=store.get('guide-region');if(saved&&[...mapRegion.options].some(option=>option.value===saved))mapRegion.value=saved;
+  const updateMap=()=>{
+    const selected=mapRegion.selectedOptions[0],city=selected.dataset.city,cityAr=selected.dataset.cityAr;
+    const query=`${city} ${mapCategory.value}`;
+    const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
+    if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
+    mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
+    mapCapital.textContent=language==='ar'?`نعرض: ${cityAr}`:`Показываем: ${city}`;
+    mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
+  };
+  mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
+  mapRegion.addEventListener('change',()=>{store.set('guide-region',mapRegion.value);updateMap()});
+  mapCategory.addEventListener('change',updateMap);
+  document.addEventListener('portal-language-change',updateMap);
+  updateMap();
+}
+const backToTop=document.querySelector('#back-to-top');
+if(backToTop){
+  const sync=()=>{const visible=scrollY>Math.max(280,innerHeight*.55);backToTop.classList.toggle('is-visible',visible);backToTop.setAttribute('aria-hidden',String(!visible));backToTop.tabIndex=visible?0:-1};
+  let scrolling=false;addEventListener('scroll',()=>{if(scrolling)return;scrolling=true;requestAnimationFrame(()=>{sync();scrolling=false})},{passive:true});
+  addEventListener('resize',sync);sync();
+  backToTop.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+}
 document.querySelector('#copy-email')?.addEventListener('click',async()=>{const status=document.querySelector('#copy-status');try{await navigator.clipboard.writeText('rusiam3ak@gmail.com');status.textContent=language==='ar'?'تم نسخ العنوان':'Адрес скопирован'}catch{status.textContent=language==='ar'?'حدّد العنوان وانسخه يدويًا':'Выделите адрес и скопируйте вручную'}});
 
 const form=document.querySelector('#portal-search'),input=document.querySelector('#portal-query'),suggestions=document.querySelector('#portal-suggestions'),results=document.querySelector('#portal-results');

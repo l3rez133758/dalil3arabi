@@ -52,3 +52,20 @@ html[data-theme="dark"]{--hero-wash:#19372b;--partner-mat:#d8ccb4;--partner-bord
 .portal-partner img{width:min(330px,82vw);background:var(--partner-mat);border:1px solid var(--partner-border);border-radius:10px;padding:17px 22px;box-shadow:0 5px 18px #0d211916}
 @media(max-width:900px){.portal-hero{min-height:0}.portal-hero-art{max-width:720px}}
 @media(max-width:600px){.portal-hero::before{inset-inline:-16px;background-size:auto,132px 132px}.portal-topic{padding-block:25px}.portal-topic table{min-width:480px}}
+
+/* Theme fade, embedded map and return control. */
+html.theme-changing,html.theme-changing *{transition-property:background-color,color,border-color,box-shadow,fill,stroke;transition-duration:.42s;transition-timing-function:ease}
+.map-layout{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:start;gap:22px;margin-block:30px 40px}
+.map-layout .map-form{max-width:none;margin:0;padding:22px}
+.map-capital{font-size:.94rem;color:var(--accent);font-weight:700}
+.map-form-note{font-size:.84rem;color:var(--muted);line-height:1.5;margin-top:10px}
+.map-embed{min-width:0}
+.map-embed iframe{display:block;width:100%;height:min(66vh,590px);min-height:440px;border:1px solid var(--line);border-radius:8px;background:var(--mast);transition:opacity .25s ease}
+.map-embed iframe.is-loading{opacity:.58}
+.map-embed p{font-size:.86rem;color:var(--muted);margin-top:11px;line-height:1.5}
+.map-embed a{display:inline-block;font-size:.86rem;margin-top:5px}
+.back-to-top{position:fixed;z-index:10;inset-inline-end:clamp(16px,3vw,32px);bottom:clamp(16px,3vw,28px);display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:1.5rem;line-height:1;box-shadow:0 6px 20px #0d21192e;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease,visibility .25s ease,background-color .25s ease}
+.back-to-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+.back-to-top:hover{background:var(--mast)}
+@media(max-width:760px){.map-layout{grid-template-columns:1fr}.map-layout .map-form{padding:18px}.map-embed iframe{height:520px;min-height:0}}
+@media(prefers-reduced-motion:reduce){html.theme-changing,html.theme-changing *, .map-embed iframe,.back-to-top{transition:none!important}}
