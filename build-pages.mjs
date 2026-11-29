@@ -83,6 +83,24 @@ const linkOf = id => {
   return `${group.slug}/${id}/`;
 };
 const bilingual = (ru, ar, tag = 'span') => `<${tag} data-ru="${escape(ru)}" data-ar="${escape(ar)}">${escape(ru)}</${tag}>`;
+const russianPhrases = html => html.split(/(<[^>]+>)/g).map(part => part.startsWith('<') ? part : part.replace(/«([^»]*[А-Яа-яЁё][^»]*)»/g, (_match, phrase) => `<span class="ru-phrase" lang="ru" dir="ltr"><bdi>«${phrase}»</bdi><button type="button" class="copy-phrase" aria-label="نسخ العبارة الروسية" data-phrase="${escape(phrase)}">نسخ</button></span>`)).join('');
+const emergencyByTopic = {
+  health: [[103,'Скорая помощь','الإسعاف'],[112,'Единая служба спасения','خدمة الطوارئ الموحدة']],
+  safety: [[102,'Полиция','الشرطة'],[112,'Единая служба спасения','خدمة الطوارئ الموحدة']]
+};
+const articleMapCategories = {
+  health: [['Больницы и клиники','المستشفيات والعيادات','больница'],['Аптеки','الصيدليات','аптека']],
+  food: [['Халяльные рестораны','مطاعم حلال','халяльный ресторан'],['Продуктовые магазины','متاجر المواد الغذائية','супермаркет']],
+  culture: [['Мечети и молитвенные комнаты','المساجد وغرف الصلاة','мечеть']],
+  finance: [['Банки и банкоматы','البنوك والصرافات','банк банкомат']],
+  education: [['Университеты','الجامعات','университет']]
+};
+const relatedIds = {
+  visa:['documents','housing'],documents:['visa','mobile'],education:['community','housing'],community:['education','work'],housing:['documents','money'],
+  work:['jobs','documents'],jobs:['work','education'],money:['housing','mobile'],mobile:['documents','money'],transport:['taxi','scooters'],taxi:['transport','mobile'],scooters:['transport','safety'],
+  delivery:['halal','student-food'],halal:['delivery','mosques'], 'student-food':['delivery','halal'],marketplaces:['delivery','money'],apps:['mobile','transport'],
+  health:['safety','documents'],safety:['emergency','health'],culture:['mosques','halal'],mosques:['culture','halal'],emergency:['health','safety']
+};
 function page({ title, description, depth, content, pagePath }) {
   const up = '../'.repeat(depth);
   const canonical = `https://l3rez133758.github.io/dalil3arabi/${pagePath}`;
@@ -94,7 +112,7 @@ function page({ title, description, depth, content, pagePath }) {
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('guide-theme')||((matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');document.documentElement.lang=localStorage.getItem('guide-language')==='ar'?'ar':'ru';document.documentElement.dir=document.documentElement.lang==='ar'?'rtl':'ltr'}catch{}</script>
 <script defer src="${up}portal.js?v=${assetVersion}"></script>${pagePath===''?'<script src="intro-loader.js?v=4"></script>':''}</head>
 <body><a class="skip" href="#main">${bilingual('Перейти к содержанию','انتقل إلى المحتوى')}</a><header class="site-header"><div class="wrap portal-header">
-<a class="wordmark" href="${up}">Россия рядом <span lang="ar">/ روسيا معك</span></a><nav aria-label="Навигация"><a href="${up}">${bilingual('Главная','الرئيسية')}</a><a href="${up}regions/">${bilingual('Регионы','المناطق')}</a><a href="${up}maps/">${bilingual('Карты','الخرائط')}</a><a href="${up}faq/">${bilingual('Вопросы','الأسئلة')}</a><a href="${up}support/">${bilingual('Поддержка','الدعم')}</a><a href="${up}emergency/emergency/">112</a></nav>
+<a class="wordmark" href="${up}">Россия рядом <span lang="ar">/ روسيا معك</span></a><nav aria-label="Навигация"><a href="${up}">${bilingual('Главная','الرئيسية')}</a><a href="${up}regions/">${bilingual('Регионы','المناطق')}</a><a href="${up}maps/">${bilingual('Карты','الخرائط')}</a><a href="${up}faq/">${bilingual('Вопросы','الأسئلة')}</a><a href="${up}support/">${bilingual('Поддержка','الدعم')}</a><a class="emergency-nav" href="${up}emergency/emergency/">${bilingual('Экстренная помощь','الطوارئ')}</a></nav>
 <div class="portal-controls"><button type="button" id="portal-language" aria-label="Сменить язык">العربية</button><button type="button" id="portal-theme" aria-label="Сменить тему">◐</button></div></div></header>
 <main class="wrap portal-main" id="main">${content}</main><footer class="site-footer"><div class="wrap portal-footer"><span>Россия рядом · روسيا معك</span><span>${bilingual('Справочник для арабоязычных студентов по всей России','دليل للطلاب الناطقين بالعربية في جميع أنحاء روسيا')}</span><a href="${up}about/">${bilingual('О проекте','عن المشروع')}</a><a href="mailto:rusiam3ak@gmail.com">rusiam3ak@gmail.com</a></div><p class="wrap portal-disclaimer">${bilingual('Материалы носят справочный характер. Проверяйте действующие правила и условия в официальных источниках перед принятием решения.','المواد للإرشاد العام. تحقّق من القواعد والشروط الحالية لدى المصادر الرسمية قبل اتخاذ القرار.')}</p><div class="wrap portal-footer-flags">${footerFlags.replaceAll('src="','src="'+up)}</div><div class="wrap portal-partner"><img src="${up}presidential-academy.png" alt="Президентская академия" loading="lazy"></div></footer><button id="back-to-top" class="back-to-top" type="button" aria-label="Наверх" title="Наверх" aria-hidden="true" tabindex="-1"><span aria-hidden="true">↑</span></button></body></html>`;
 }
@@ -111,12 +129,11 @@ function articleOnCategory(group,id) {
   const html=fs.readFileSync(path.join(root,group.slug,id,'index.html'),'utf8');
   const article=html.match(/<article class="portal-article">([\s\S]*?)<\/article>/)?.[1];
   if (!article) throw new Error(`Article markup missing: ${id}`);
-  const withoutRelated=article.replace(/<nav class="related">[\s\S]*?<\/nav>/,'');
-  const withSectionTitle=withoutRelated.replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, '<h2$1>$2</h2>');
+  const withSectionTitle=article.replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, '<h2$1>$2</h2>');
   const rebased=withSectionTitle.replace(/\b(href|src)="(\.\.\/[^\"]*)"/g, (_match,attr,value) => {
     const target=new URL(value,`https://example.invalid/${group.slug}/${id}/`);
     const relative=path.posix.relative(`${group.slug}/`,target.pathname.slice(1));
-    return `${attr}="${relative}${value.endsWith('/')&&!relative.endsWith('/')?'/':''}"`;
+    return `${attr}="${relative}${target.pathname.endsWith('/')&&!relative.endsWith('/')?'/':''}${target.search}${target.hash}"`;
   });
   return `<section class="portal-topic" id="${escape(id)}">${rebased}</section>`;
 }
@@ -125,20 +142,23 @@ for (const group of groups) {
     const topic = topics.find(item => item.id === id);
     const visaTable = id === 'visa' ? `<h2>${bilingual('Условия краткого въезда по гражданству','شروط الزيارة القصيرة بحسب الجنسية')}</h2><p>${bilingual('Для учёбы порядок въезда и визу уточняйте отдельно в консульстве и вузе.','للإقامة من أجل الدراسة تحقّق من إجراءات الدخول والتأشيرة لدى القنصلية والجامعة.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Страна','الدولة')}</th><th>${bilingual('Краткий въезд','الزيارة القصيرة')}</th></tr></thead><tbody>${visaCountries.map(([ru,ar,status,flag]) => `<tr><td><img class="country-flag" src="../../flags/${flag}.svg" alt=""> ${bilingual(ru,ar)}</td><td>${bilingual(({regular:'Обычная виза',electronic:'Уточните право на электронную визу',free30:'Без визы до 30 дней при условиях соглашения',free90:'Без визы до 90 дней при условиях соглашения',oman:'Без визы до 30 дней за поездку при условиях соглашения',palestine:'Уточните тип проездного документа и визу'}[status]||'Уточните условия в консульстве'),({regular:'تأشيرة عادية',electronic:'تحقّق من أهلية التأشيرة الإلكترونية',free30:'دون تأشيرة حتى 30 يومًا وفق شروط الاتفاق',free90:'دون تأشيرة حتى 90 يومًا وفق شروط الاتفاق',oman:'دون تأشيرة حتى 30 يومًا للزيارة وفق الشروط',palestine:'تحقّق من وثيقة السفر والتأشيرة'}[status]||'تحقّق من الشروط لدى القنصلية'))}</td></tr>`).join('')}</tbody></table></div>` : '';
     const rentTable = id === 'housing' ? `<h2>${bilingual('Ориентиры аренды по городам','أسعار تقريبية للإيجار حسب المدينة')}</h2><p>${bilingual('Средние ставки из объявлений за разные месяцы 2026 года; фактическая цена зависит от района, состояния и условий договора.','متوسطات إعلانات من أشهر مختلفة في 2026؛ يختلف السعر الفعلي بحسب الحي والحالة وشروط العقد.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Город','المدينة')}</th><th>${bilingual('Комната, ₽/мес.','غرفة، روبل/شهر')}</th><th>${bilingual('Студия, ₽/мес.','استوديو، روبل/شهر')}</th><th>${bilingual('1-комн., ₽/мес.','شقة بغرفة، روبل/شهر')}</th></tr></thead><tbody>${rentPrices.cities.map(([ru,ar,room,studio,one]) => `<tr><td>${bilingual(ru,ar)}</td><td>${room??'—'}</td><td>${studio??'—'}</td><td>${one??'—'}</td></tr>`).join('')}</tbody></table></div><p>${rentPrices.sources.map((url,i)=>`<a href="${escape(url)}">${bilingual('Источник','المصدر')} ${i+1}</a>`).join(' · ')}</p>` : '';
-    const mapLink = ['food','culture','health','finance'].includes(group.slug) ? `<p><a href="../../maps/">${bilingual('Найти места на Яндекс Картах','ابحث عن الأماكن في خرائط ياندكس')}</a></p>` : '';
+    const mapLink = articleMapCategories[group.slug] ? `<nav class="article-maps" aria-label="${escape(group.title[0])}"><h2>${bilingual('Полезные места на карте','أماكن مفيدة على الخريطة')}</h2>${articleMapCategories[group.slug].map(([ru,ar,query])=>`<a href="../../maps/?category=${encodeURIComponent(query)}">${bilingual(ru,ar)}</a>`).join('')}</nav>` : '';
     const serviceCards = id === 'delivery' ? Object.entries(foodServices).map(([kind,items])=>`<h2>${bilingual(kind==='groceries'?'Продукты и супермаркеты':'Готовая еда',kind==='groceries'?'البقالة والسوبرماركت':'الوجبات الجاهزة')}</h2><div class="portal-grid service-grid">${items.map(([name,url])=>`<a class="portal-card service-card" href="${escape(url)}" target="_blank" rel="noopener noreferrer"><strong>${escape(name)}</strong><small>${bilingual(kind==='groceries'?'Продукты и магазины':'Рестораны и блюда',kind==='groceries'?'منتجات ومتاجر':'مطاعم ووجبات')}</small><span>${bilingual('Официальный сайт','الموقع الرسمي')}</span></a>`).join('')}</div>`).join('')+`<p>${bilingual('Доступность, ассортимент, оплата и условия доставки зависят от города, адреса и времени. Проверьте их на официальном сайте перед заказом.','يختلف التوفر والتشكيلة والدفع وشروط التوصيل بحسب المدينة والعنوان والوقت. راجع الموقع الرسمي قبل الطلب.')}</p>` : '';
     const emergencyBlock = id === 'emergency' ? `<div class="emergency-callout"><a href="tel:112">${bilingual('Позвонить 112','اتصل على 112')}</a><p>${bilingual('Сообщите, что произошло, точный адрес и есть ли пострадавшие. Отвечайте на вопросы диспетчера и завершайте звонок только после его указания.','اذكر ما حدث والعنوان الدقيق وما إذا كان هناك مصابون. أجب عن أسئلة الموظف ولا تُنهِ المكالمة قبل أن يخبرك بذلك.')}</p><div class="emergency-numbers"><a href="tel:101">101 — ${bilingual('пожарные','الإطفاء')}</a><a href="tel:102">102 — ${bilingual('полиция','الشرطة')}</a><a href="tel:103">103 — ${bilingual('скорая помощь','الإسعاف')}</a><a href="tel:104">104 — ${bilingual('газовая служба','طوارئ الغاز')}</a></div><p>${bilingual('Фразы для звонка: «Мне нужна помощь»; «Адрес: …»; «Есть пострадавшие».','عبارات للمكالمة: «Мне нужна помощь» أي أحتاج إلى مساعدة؛ «Адрес: …» أي العنوان؛ «Есть пострадавшие» أي يوجد مصابون.')}</p><p><a href="https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/kak-pravilno-vyzvat-skoruyu_5">${bilingual('Рекомендации МЧС России','إرشادات وزارة الطوارئ الروسية')}</a></p></div>` : '';
+    const contextNumbers = emergencyByTopic[id] ? `<aside class="article-emergency"><strong>${bilingual('Если нужна срочная помощь','إذا احتجت إلى مساعدة عاجلة')}</strong><div>${emergencyByTopic[id].map(([number,ru,ar])=>`<a href="tel:${number}">${number} · ${bilingual(ru,ar)}</a>`).join('')}</div></aside>` : '';
+    const related = (relatedIds[id]||[]).map(other=>topics.find(item=>item.id===other)).filter(Boolean);
     const article = `<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual(...group.title)}</a></nav><article class="portal-article">
 <h1 data-ru="${escape(topic.ru[0])}" data-ar="${escape(topic.ar[0])}">${escape(topic.ru[0])}</h1>
-${emergencyBlock}
-<div data-language="ru">${body(topic.ru[1], topic.format === 'markdown')}</div><div data-language="ar" hidden>${body(topic.ar[1], topic.format === 'markdown')}</div>
+${contextNumbers}${emergencyBlock}
+<div data-language="ru">${body(topic.ru[1], topic.format === 'markdown')}</div><div data-language="ar" hidden>${russianPhrases(body(topic.ar[1], topic.format === 'markdown'))}</div>
 ${visaTable}${rentTable}${serviceCards}${mapLink}
 ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.action[2])}">${bilingual(topic.action[0],topic.action[1])}</a>` : ''}
-<nav class="related"><p>${bilingual('Другие материалы раздела','مواد أخرى في القسم')}</p>${group.ids.filter(other => other !== id).map(other => { const found = topics.find(item => item.id === other); return `<a href="../${other}/">${bilingual(found.ru[0],found.ar[0])}</a>`; }).join('')}</nav></article>`;
+<nav class="related"><p>${bilingual('По теме','مواد ذات صلة')}</p>${related.map(found=>`<a href="../../${linkOf(found.id)}">${bilingual(found.ru[0],found.ar[0])}</a>`).join('')}</nav>
+<p class="article-support"><a href="../../support/">${bilingual('Не нашли ответ на свой вопрос? Мы всегда готовы помочь.','لم تجد إجابة عن سؤالك؟ نحن دائمًا على استعداد لمساعدتك.')}</a></p></article>`;
     write(`${group.slug}/${id}`, page({ title: topic.ru[0], description: summary(topic.ru[1]), depth: 2, pagePath: linkOf(id), content: article }));
   }
   const contents=group.ids.length>1?`<nav class="topic-jumps" aria-label="${escape(group.title[0])}">${group.ids.map(id=>{const topic=topics.find(item=>item.id===id);return `<a href="#${escape(id)}">${bilingual(topic.ru[0],topic.ar[0])}</a>`}).join('')}</nav>`:'';
-  const category=`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1 data-ru="${escape(group.title[0])}" data-ar="${escape(group.title[1])}">${escape(group.title[0])}</h1>${contents}${group.ids.map(id=>articleOnCategory(group,id)).join('')}`;
+  const category=`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><div class="category-intro"><h1 data-ru="${escape(group.title[0])}" data-ar="${escape(group.title[1])}">${escape(group.title[0])}</h1><img src="../section-art/${group.slug}.jpg" alt="" width="1200" height="800" decoding="async" fetchpriority="low"></div>${contents}${group.ids.map(id=>articleOnCategory(group,id)).join('')}`;
   write(group.slug, page({ title: group.title[0], description: group.title[0], depth: 1, pagePath: `${group.slug}/`, content: category }));
 }
 const homeCards = groups.map(group => `<a class="portal-card topic-card" href="${group.slug}/">${topicIcon(group.slug)}<strong>${bilingual(...group.title)}</strong></a>`).join('');
