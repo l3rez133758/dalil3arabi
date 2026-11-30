@@ -1,3 +1,4 @@
+html,body{max-width:100%;overflow-x:clip}
 .portal-header,.portal-controls,.portal-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .portal-controls button,.portal-controls a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-decoration:none}
 .portal-main{padding-block:45px 80px;min-height:65vh}.portal-main h1{font-size:clamp(2rem,5vw,3rem);line-height:1.2;margin-block:18px 28px}
