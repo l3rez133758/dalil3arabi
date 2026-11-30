@@ -26,6 +26,7 @@ export function renderMapPage({bilingual,escape,regions,featuredRegionNames,mapC
   <div class="map-embed">
     <iframe id="map-frame" title="Карта Яндекса / خريطة ياندكس" src="https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(firstQuery)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <p>${bilingual('Места, оценки и часы работы показывает Яндекс; интерфейс виджета может быть на русском. Уточняйте актуальность сведений и наличие халяльной сертификации перед визитом.','يعرض ياندكس الأماكن والتقييمات وساعات العمل، وقد تظهر واجهة الخريطة بالروسية. تحقّق من تحديث المعلومات وشهادة الحلال قبل الزيارة.')}</p>
+    <p class="map-form-note">${bilingual('Карта загружается с сайта Яндекса; при открытии страницы браузер обращается к этому сервису.','تُحمَّل الخريطة من ياندكس، ويتصل متصفحك بهذه الخدمة عند فتح الصفحة.')} <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener noreferrer">${bilingual('Политика конфиденциальности Яндекса','سياسة الخصوصية لدى ياندكس')}</a></p>
     <a id="map-fallback" href="https://yandex.ru/maps/?text=${encodeURIComponent(firstQuery)}" target="_blank" rel="noopener noreferrer">${bilingual('Если виджет недоступен — открыть карту в новой вкладке','إذا لم تعمل الخريطة، افتحها في علامة تبويب جديدة')}</a>
   </div>
 </div>`;
