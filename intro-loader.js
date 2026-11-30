@@ -4,7 +4,7 @@
   const key='connecting-worlds-seen-v1',root=document.documentElement;
   try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{return}
   const asset=new URL('connecting-worlds.html',document.currentScript.src);
-  asset.search='?v=4';
+  asset.search='?v=5';
   const style=document.createElement('style');
   style.textContent='html.cw-pending::after{content:"";position:fixed;inset:0;z-index:2147483646;background:#061711}html.cw-playing,html.cw-playing body{overflow:hidden!important;overscroll-behavior:none}body.cw-playing{position:fixed!important;inset:0!important;width:100%!important;touch-action:none}#connecting-worlds{position:fixed!important;inset:0!important;z-index:2147483647;background:#061711;opacity:1;overflow:hidden;isolation:isolate;width:100vw;width:100dvw;height:100vh;height:100dvh;min-height:100svh;transition:opacity .7s ease}#connecting-worlds.cw-leaving{opacity:0;pointer-events:none}#connecting-worlds iframe{display:block;border:0;width:100%;height:100%;min-height:100dvh}@media(prefers-reduced-motion:reduce){#connecting-worlds{transition:none}}';
   document.head.append(style);root.classList.add('cw-pending');
