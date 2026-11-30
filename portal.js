@@ -53,9 +53,9 @@ if(region){
 }
 const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 if(mapFrame){
-  const mapRegionDisplay=document.querySelector('#map-region-display'),mapCityDisplay=document.querySelector('#map-city-display'),mapFallback=document.querySelector('#map-fallback'),mapOther=document.querySelector('#map-other');
+  const mapFallback=document.querySelector('#map-fallback'),mapOther=document.querySelector('#map-other');
   const mapRegionQuery=document.querySelector('#map-region-query'),mapCityQuery=document.querySelector('#map-city-query');
-  let settlements={},updateTimer,citiesReady=false;
+  let settlements={},citiesReady=false;
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
   const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
@@ -76,28 +76,28 @@ if(mapFrame){
     const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
     if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
     mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
-    mapRegionDisplay.textContent=language==='ar'?selected.dataset.ar:selected.dataset.ru;
-    mapCityDisplay.textContent=city?(language==='ar'&&!mapOther.value.trim()?mapCity.selectedOptions[0]?.dataset.ar||city:city):(language==='ar'?'لم يُحدَّد بعد':'Не выбран');
+    mapRegionQuery.value=language==='ar'?selected.dataset.ar:selected.dataset.ru;
+    mapCityQuery.value=city?(language==='ar'&&!mapOther.value.trim()?mapCity.selectedOptions[0]?.dataset.ar||city:city):'';
     mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
     store.set('guide-map-region',mapRegion.value);store.set('guide-map-city',city);store.set('guide-region',mapRegion.value);
     const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);if(city)params.set('city',city);else params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
   };
-  const searchable=(input,list,select)=>{
+  const searchable=(input,list,select,manual=false)=>{
     const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false')};
-    const show=()=>{const query=input.value.trim().toLocaleLowerCase();const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''}`.toLocaleLowerCase().includes(query)).slice(0,30);list.replaceChildren(...matches.map(option=>{const button=document.createElement('button');button.type='button';button.textContent=option.textContent;button.addEventListener('click',()=>{select.value=option.value;input.value='';close();select.dispatchEvent(new Event('change'))});return button}));list.hidden=!matches.length;input.setAttribute('aria-expanded',String(!!matches.length))};
-    input.addEventListener('input',show);input.addEventListener('focus',show);
-    input.addEventListener('keydown',event=>{if(event.key==='Escape')close();if(event.key==='Enter'&&!list.hidden){event.preventDefault();list.querySelector('button')?.click()}});
-    document.addEventListener('click',event=>{if(!input.parentElement.contains(event.target))close()});
+    const commitManual=()=>{const value=input.value.trim();if(!value)return;select.value='';mapOther.value=value;close();updateMap()};
+    const show=()=>{const selected=select.selectedOptions[0],selectedLabel=language==='ar'?selected?.dataset.ar:selected?.dataset.ru;const query=(input.value===selectedLabel?'':input.value.trim()).toLocaleLowerCase();const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''}`.toLocaleLowerCase().includes(query)).slice(0,30);const buttons=matches.map(option=>{const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?option.dataset.ar||option.textContent:option.textContent;button.addEventListener('click',()=>{select.value=option.value;close();select.dispatchEvent(new Event('change'))});return button});if(manual&&query&&!matches.some(option=>`${option.dataset.ru||''} ${option.dataset.ar||''}`.toLocaleLowerCase().split(' ').includes(query))){const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?`استخدم «${input.value.trim()}»`:`Использовать «${input.value.trim()}»`;button.addEventListener('click',commitManual);buttons.push(button)}list.replaceChildren(...buttons);list.hidden=!buttons.length;input.setAttribute('aria-expanded',String(!!buttons.length))};
+    input.addEventListener('input',()=>{if(manual&&!input.value.trim()){select.value='';mapOther.value='';updateMap()}show()});input.addEventListener('focus',show);
+    input.addEventListener('keydown',event=>{if(event.key==='Escape'){close();updateMap()}if(event.key==='Enter'){event.preventDefault();if(!list.hidden)list.querySelector('button')?.click();else if(manual)commitManual()}});
+    document.addEventListener('click',event=>{if(!input.parentElement.contains(event.target)){close();updateMap()}});
     return close;
   };
   searchable(mapRegionQuery,document.querySelector('#map-region-suggestions'),mapRegion);
-  const closeCitySearch=searchable(mapCityQuery,document.querySelector('#map-city-suggestions'),mapCity);
+  const closeCitySearch=searchable(mapCityQuery,document.querySelector('#map-city-suggestions'),mapCity,true);
   mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
   mapRegion.addEventListener('change',()=>{store.set('guide-map-city','');mapRegionQuery.value='';mapCityQuery.value='';closeCitySearch();const params=new URLSearchParams(location.search);params.delete('city');history.replaceState(null,'',`?${params}`);populateCities(false);updateMap()});
   mapCity.addEventListener('change',()=>{mapOther.value='';updateMap()});
-  mapOther.addEventListener('input',()=>{if(mapOther.value.trim())mapCity.value='';clearTimeout(updateTimer);updateTimer=setTimeout(updateMap,450)});
   mapCategory.addEventListener('change',updateMap);
-  document.addEventListener('portal-language-change',()=>{mapOther.placeholder=language==='ar'?'إذا لم تجد البلدة في القائمة':'Если нет в списке';if(!citiesReady)return;const city=mapOther.value||mapCity.value;populateCities(false);if(city){if([...mapCity.options].some(option=>option.value===city))mapCity.value=city;else mapOther.value=city}updateMap()});
+  document.addEventListener('portal-language-change',()=>{mapRegionQuery.placeholder=language==='ar'?'اختر المنطقة':'Выберите регион';mapCityQuery.placeholder=language==='ar'?'اختر المدينة أو البلدة':'Выберите город или посёлок';if(!citiesReady)return;const city=mapOther.value||mapCity.value;populateCities(false);if(city){if([...mapCity.options].some(option=>option.value===city))mapCity.value=city;else mapOther.value=city}updateMap()});
   fetch(`/settlements.json${assetQuery}`).then(response=>{if(!response.ok)throw Error(response.status);return response.json()}).then(data=>{settlements=data.regions;populateCities();citiesReady=true;updateMap()}).catch(()=>{populateCities();citiesReady=true;updateMap()});
 }
 document.querySelectorAll('a[data-map-category]').forEach(link=>{const url=new URL(link.href,location.href),storedRegion=store.get('guide-map-region')||store.get('guide-region'),forcedRegion=link.dataset.mapRegion,region=forcedRegion||storedRegion,storedCity=store.get('guide-map-city');if(region)url.searchParams.set('region',region);if(storedCity&&(!forcedRegion||store.get('guide-map-region')===forcedRegion))url.searchParams.set('city',storedCity);url.searchParams.set('category',link.dataset.mapCategory);link.href=url.href});

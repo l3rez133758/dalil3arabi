@@ -53,7 +53,7 @@ for await(const line of input){
   if(!city&&!urban&&population<(id==='moscow'?5000:10000))continue;
   const name=raw.replace(/^г\.\s+|^город\s+/i,'').replace(/^(?:пос[её]лок городского типа|рабочий пос[её]лок|городской пос[её]лок|пос[её]лок|село|деревня|станица)\s+/i,'').trim();
   if(!name)continue;
-  result[id].push({name,kind:city?'city':urban?'urban':'settlement',municipality:get('mun_upper')});
+  result[id].push({name,kind:city?'city':urban?'urban':'settlement',municipality:get('mun_upper'),population});
 }
 // Changes after the 2021 census; keep these explicit until the next structured release.
 for(const [id,names] of Object.entries({
@@ -86,9 +86,11 @@ for(const [id,places] of Object.entries(result)){
   const unique=new Map();
   for(const place of places){
     const key=`${normalize(place.name)}|${place.kind}`;
-    if(!unique.has(key)||(!unique.get(key).municipality&&place.municipality))unique.set(key,place);
+    if(!unique.has(key)||(place.population||0)>(unique.get(key).population||0))unique.set(key,place);
   }
-  result[id]=[...unique.values()].sort((a,b)=>a.kind==='city'&&b.kind!=='city'?-1:a.kind!=='city'&&b.kind==='city'?1:a.name.localeCompare(b.name,'ru'));
+  const capital=normalize(rows.find(row=>row[0]===id)[3]);
+  const rank=place=>normalize(place.name)===capital?0:place.kind==='city'?1:place.kind==='urban'?2:3;
+  result[id]=[...unique.values()].sort((a,b)=>rank(a)-rank(b)||(b.population||0)-(a.population||0)||a.name.localeCompare(b.name,'ru'));
 }
 const cityCount=Object.values(result).flat().filter(item=>item.kind==='city').length;
 if(result.moscow.filter(item=>item.kind==='city').length!==74)throw new Error('Moscow Oblast city count is not 74');

@@ -41,6 +41,8 @@ export function generateArabicPages(root, urls, siteUrl) {
       .replace(/placeholder="Москва, Казань, Уфа…"/, 'placeholder="موسكو، قازان، أوفا…"')
       .replace(/placeholder="Москва, Казань…"/, 'placeholder="موسكو، قازان…"')
       .replace(/placeholder="Если нет в списке"/, 'placeholder="إذا لم تجد البلدة في القائمة"')
+      .replace(/placeholder="Выберите регион"/, 'placeholder="اختر المنطقة"')
+      .replace(/placeholder="Выберите город или посёлок"/, 'placeholder="اختر المدينة أو البلدة"')
       .replace(/<script>try\{document\.documentElement\.dataset\.theme=[\s\S]*?<\/script>/, '');
     html = html.replace('<a class="wordmark" href="">', '<a class="wordmark" href="/ar/">');
     html = html.replace(/(<a class="wordmark" href=")[^"]+"/, `$1/ar/"`);
