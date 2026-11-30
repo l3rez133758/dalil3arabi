@@ -53,7 +53,7 @@ if(region){
 }
 const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 if(mapFrame){
-  const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback'),mapOther=document.querySelector('#map-other');
+  const mapRegionDisplay=document.querySelector('#map-region-display'),mapCityDisplay=document.querySelector('#map-city-display'),mapFallback=document.querySelector('#map-fallback'),mapOther=document.querySelector('#map-other');
   const mapRegionQuery=document.querySelector('#map-region-query'),mapCityQuery=document.querySelector('#map-city-query');
   let settlements={},updateTimer,citiesReady=false;
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
@@ -71,12 +71,13 @@ if(mapFrame){
     if(savedCity){if(options.some(option=>option.value===savedCity))mapCity.value=savedCity;else mapOther.value=savedCity}
   };
   const updateMap=()=>{
-    const selected=mapRegion.selectedOptions[0],city=mapOther.value.trim()||mapCity.value,place=mapOther.value.trim()||mapCity.selectedOptions[0]?.dataset.query||'',placeAr=city||selected.dataset.ar;
+    const selected=mapRegion.selectedOptions[0],city=mapOther.value.trim()||mapCity.value,place=mapOther.value.trim()||mapCity.selectedOptions[0]?.dataset.query||'';
     const query=`${place||selected.dataset.ru} ${selected.dataset.ru} ${mapCategory.value}`;
     const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
     if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
     mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
-    mapCapital.textContent=language==='ar'?(city?`نعرض: ${placeAr}`:`نعرض المنطقة: ${selected.dataset.ar}`):(city?`Показываем: ${city}`:`Показываем регион: ${selected.dataset.ru}`);
+    mapRegionDisplay.textContent=language==='ar'?selected.dataset.ar:selected.dataset.ru;
+    mapCityDisplay.textContent=city?(language==='ar'&&!mapOther.value.trim()?mapCity.selectedOptions[0]?.dataset.ar||city:city):(language==='ar'?'لم يُحدَّد بعد':'Не выбран');
     mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
     store.set('guide-map-region',mapRegion.value);store.set('guide-map-city',city);store.set('guide-region',mapRegion.value);
     const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);if(city)params.set('city',city);else params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
