@@ -27,13 +27,26 @@ if(!store.get('guide-theme'))matchMedia('(prefers-color-scheme: dark)').addEvent
 const region=document.querySelector('#portal-region');
 if(region){
   const regionQuery=document.querySelector('#portal-region-query');
-  const allOptions=[...region.options].map(option=>option.cloneNode(true));
+  const suggestions=document.querySelector('#portal-region-suggestions');
+  const allOptions=[...region.options].filter(option=>option.value);
+  const openRegion=option=>{region.value=option.value;region.dispatchEvent(new Event('change'))};
   if(regionQuery){
     regionQuery.hidden=false;
-    regionQuery.addEventListener('input',()=>{
+    let active=-1;
+    const close=()=>{suggestions.hidden=true;regionQuery.setAttribute('aria-expanded','false');regionQuery.removeAttribute('aria-activedescendant');active=-1};
+    const setActive=index=>{const buttons=[...suggestions.querySelectorAll('button')];if(!buttons.length)return;active=(index+buttons.length)%buttons.length;buttons.forEach((button,i)=>button.classList.toggle('is-active',i===active));regionQuery.setAttribute('aria-activedescendant',buttons[active].id);buttons[active].scrollIntoView({block:'nearest'})};
+    const show=()=>{
       const query=regionQuery.value.trim().toLocaleLowerCase();
-      region.replaceChildren(...allOptions.filter(option=>!option.value||`${option.dataset.ru} ${option.dataset.ar}`.toLocaleLowerCase().includes(query)).map(option=>option.cloneNode(true)));
-    });
+      const found=allOptions.filter(option=>`${option.dataset.ru} ${option.dataset.ar}`.toLocaleLowerCase().includes(query));
+      suggestions.replaceChildren(...found.map((option,i)=>{const button=document.createElement('button');button.type='button';button.id=`region-suggestion-${i}`;button.setAttribute('role','option');button.textContent=option.dataset[language];button.addEventListener('click',()=>openRegion(option));return button}));
+      if(!found.length){const message=document.createElement('p');message.textContent=language==='ar'?'لم نعثر على منطقة. جرّب اسمًا آخر.':'Регион не найден. Попробуйте другое название.';suggestions.append(message)}
+      suggestions.hidden=false;regionQuery.setAttribute('aria-expanded','true');active=-1;regionQuery.removeAttribute('aria-activedescendant');
+    };
+    regionQuery.addEventListener('focus',show);
+    regionQuery.addEventListener('input',show);
+    regionQuery.addEventListener('keydown',event=>{if(event.key==='Escape'){close();return}if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(suggestions.hidden)show();setActive(active+(event.key==='ArrowDown'?1:-1));return}if(event.key==='Enter'&&!suggestions.hidden){const buttons=[...suggestions.querySelectorAll('button')];if(buttons.length){event.preventDefault();buttons[active<0?0:active].click()}}});
+    document.addEventListener('click',event=>{if(!event.target.closest('.region-combobox'))close()});
+    document.addEventListener('portal-language-change',()=>{if(!suggestions.hidden)show()});
   }
   region.value=store.get('guide-region')||'';
   region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href});
