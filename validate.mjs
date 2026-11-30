@@ -8,14 +8,33 @@ walk(root);
 const errors=[];
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/dalilrussia\.com\/([^<]*)<\/loc>/g)].map(match=>match[1]));
+const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
+if(!robots.includes('Sitemap: https://dalilrussia.com/sitemap.xml')||/Disallow:\s*\//i.test(robots))errors.push('robots.txt blocks or omits the sitemap');
+if(listed.size!==[...sitemap.matchAll(/<loc>/g)].length||listed.has('search/')||listed.has('ar/search/'))errors.push('Sitemap includes duplicate or search URLs');
+const seoTitles=new Set(),seoDescriptions=new Set();
 for(const file of files){
   if(['connecting-worlds.html','404.html'].includes(path.basename(file)))continue;
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-  if(!listed.has(route===''?'':`${route}/`)&&canonical===`https://dalilrussia.com/${route?`${route}/`:''}`)errors.push(`${file}: not listed in sitemap`);
+  if(!listed.has(route===''?'':`${route}/`)&&!/<meta name="robots" content="noindex,follow">/.test(html)&&canonical===`https://dalilrussia.com/${route?`${route}/`:''}`)errors.push(`${file}: not listed in sitemap`);
   const language=route==='ar'||route.startsWith('ar/')?'ar':'ru';
   if(!html.includes(`<html lang="${language}"`)||!/<meta name="description"/.test(html)||!/<h1[ >]/.test(html))errors.push(`${file}: missing page metadata or H1`);
+  const routeKey=route?`${route}/`:'';
+  if(listed.has(routeKey)){
+    const expected=`https://dalilrussia.com/${routeKey}`;
+    const pair=language==='ar'?routeKey.slice(3):`ar/${routeKey}`;
+    const ru=language==='ar'?`https://dalilrussia.com/${pair}`:expected;
+    const ar=language==='ar'?expected:`https://dalilrussia.com/${pair}`;
+    if(canonical!==expected||!html.includes(`hreflang="ru" href="${ru}"`)||!html.includes(`hreflang="ar" href="${ar}"`)||!html.includes(`hreflang="x-default" href="${ru}"`))errors.push(`${file}: canonical or reciprocal languages incorrect`);
+    if(html.includes('name="robots" content="noindex'))errors.push(`${file}: indexable page marked noindex`);
+    if(!html.includes(`dir="${language==='ar'?'rtl':'ltr'}"`))errors.push(`${file}: text direction incorrect`);
+    const title=html.match(/<title>([^<]+)<\/title>/)?.[1],description=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    if(!title||!description||seoTitles.has(title)||seoDescriptions.has(description))errors.push(`${file}: empty or duplicate title/description`);
+    seoTitles.add(title);seoDescriptions.add(description);
+    const schemaText=html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    try{const schema=JSON.parse(schemaText);const page=(schema['@graph']||[schema])[0];if(page.url!==expected||page.inLanguage!==language)errors.push(`${file}: structured data URL/language mismatch`)}catch{errors.push(`${file}: invalid JSON-LD`)}
+  }
   if(!html.includes('id="back-to-top"'))errors.push(`${file}: back-to-top control missing`);
   for(const [,ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
     if(/^(?:https?:|mailto:|tel:|#|data:)/.test(ref))continue;

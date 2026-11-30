@@ -18,7 +18,6 @@ function applyPreferences(){
   const regionSearch=document.querySelector('#region-query');if(regionSearch)regionSearch.placeholder=language==='ar'?'موسكو، قازان، أوفا…':'Москва, Казань, Уфа…';
   const regionSelectSearch=document.querySelector('#portal-region-query');if(regionSelectSearch)regionSelectSearch.placeholder=language==='ar'?'موسكو، قازان…':'Москва, Казань…';
   const backToTop=document.querySelector('#back-to-top');if(backToTop){const label=language==='ar'?'العودة إلى أعلى الصفحة':'Наверх';backToTop.setAttribute('aria-label',label);backToTop.title=label}
-  const heading=document.querySelector('h1[data-ru][data-ar]');if(heading)document.title=`${heading.dataset[language]} · Россия рядом | روسيا معك`;
   document.dispatchEvent(new Event('portal-language-change'));
 }
 document.querySelector('#portal-language').addEventListener('click',()=>store.set('guide-language',language==='ru'?'ar':'ru'));
