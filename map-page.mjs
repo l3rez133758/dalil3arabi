@@ -8,14 +8,14 @@ export function renderMapPage({bilingual,escape,regions,featuredRegionNames,mapC
   const firstQuery=`Москва ${mapCategories[0][2]}`;
   return `<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav>
 <h1 data-ru="Поиск мест на карте" data-ar="البحث عن أماكن على الخريطة">Поиск мест на карте</h1>
-<p>${bilingual('Сначала выберите регион, затем город или посёлок. Если места нет в списке, введите его название в поле города.','اختر المنطقة أولًا، ثم المدينة أو البلدة. إذا لم تجد المكان في القائمة، فاكتب اسمه في حقل المدينة.')}</p>
+<p>${bilingual('Сначала выберите регион, затем город. Если вашего населённого пункта нет в списке, введите его название в поле города.','اختر المنطقة أولًا، ثم المدينة. إذا لم تجد مدينتك أو بلدتك في القائمة، فاكتب اسمها في حقل المدينة.')}</p>
 <div class="map-layout">
   <div class="map-form">
     <label for="map-region-query">${bilingual('Найти регион','ابحث عن منطقة')}</label>
     <div class="region-combobox"><input id="map-region-query" type="search" autocomplete="off" placeholder="Выберите регион" role="combobox" aria-autocomplete="list" aria-controls="map-region-suggestions" aria-expanded="false"><div id="map-region-suggestions" class="region-suggestions" role="listbox" hidden></div></div>
     <select id="map-region" hidden aria-hidden="true" tabindex="-1">${options}</select>
-    <label for="map-city-query">${bilingual('Найти город или посёлок','ابحث عن مدينة أو بلدة')}</label>
-    <div class="region-combobox"><input id="map-city-query" type="search" autocomplete="off" placeholder="Выберите город или посёлок" role="combobox" aria-autocomplete="list" aria-controls="map-city-suggestions" aria-expanded="false"><div id="map-city-suggestions" class="region-suggestions" role="listbox" hidden></div></div>
+    <label for="map-city-query">${bilingual('Найти город','ابحث عن مدينة')}</label>
+    <div class="region-combobox"><input id="map-city-query" type="search" autocomplete="off" placeholder="Выберите город" role="combobox" aria-autocomplete="list" aria-controls="map-city-suggestions" aria-expanded="false"><div id="map-city-suggestions" class="region-suggestions" role="listbox" hidden></div></div>
     <select id="map-city" hidden aria-hidden="true" tabindex="-1"></select>
     <input id="map-other" type="hidden">
     <label for="map-category">${bilingual('Что ищете?','ما الذي تبحث عنه؟')}</label>

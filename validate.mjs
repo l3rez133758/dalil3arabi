@@ -13,7 +13,7 @@ if(!robots.includes('Sitemap: https://dalilrussia.com/sitemap.xml')||/Disallow:\
 if(listed.size!==[...sitemap.matchAll(/<loc>/g)].length||listed.has('search/')||listed.has('ar/search/'))errors.push('Sitemap includes duplicate or search URLs');
 const seoTitles=new Set(),seoDescriptions=new Set();
 for(const file of files){
-  if(['connecting-worlds.html','404.html'].includes(path.basename(file)))continue;
+  if(['connecting-worlds.html','404.html'].includes(path.basename(file))||/^yandex_[a-f0-9]+\.html$/.test(path.basename(file)))continue;
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
