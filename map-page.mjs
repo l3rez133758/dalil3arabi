@@ -1,8 +1,8 @@
-export function renderMapPage({bilingual,escape,regions,featuredRegionNames,mapCategories}) {
-  const options=regions.map(item=>{
+export function renderMapPage({bilingual,escape,regions,mapCategories}) {
+  const options=regions.filter(item=>item.id!=='sevastopol').map(item=>{
     if(!item.city?.[0])throw new Error(`Missing capital for ${item.id}`);
-    const [ru,ar]=featuredRegionNames[item.id]||item.name;
-    return `<option value="${escape(item.id)}" data-city="${escape(item.city[0])}" data-city-ar="${escape(item.city[1])}" data-region-ru="${escape(item.name[0])}" data-ru="${escape(ru)}" data-ar="${escape(ar)}"${item.id==='moscow-city'?' selected':''}>${escape(ru)}</option>`;
+    const [ru,ar]=item.id==='crimea'?['Республика Крым','جمهورية القرم']:item.name;
+    return `<option value="${escape(item.id)}" data-city="${escape(item.city[0])}" data-city-ar="${escape(item.city[1])}" data-region-ru="${escape(ru)}" data-ru="${escape(ru)}" data-ar="${escape(ar)}"${item.id==='moscow-city'?' selected':''}>${escape(ru)}</option>`;
   }).join('');
   const categoryOptions=mapCategories.map(([ru,ar,query])=>`<option value="${escape(query)}" data-ru="${escape(ru)}" data-ar="${escape(ar)}">${escape(ru)}</option>`).join('');
   const firstQuery=`Москва ${mapCategories[0][2]}`;
