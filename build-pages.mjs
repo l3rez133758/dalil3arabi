@@ -210,7 +210,7 @@ write('about',page({title:'О проекте',description:'Россия рядо
 
 const faq = context.window.guideContent.faq;
 const originalFaqLinks=['documents/','health/health/','housing/','regions/'];
-const renderFaq=(item)=>`<details><summary>${bilingual(item.ru[0],item.ar[0])}</summary><p data-language="ru">${escape(item.ru[1])}</p><p data-language="ar" hidden>${escape(item.ar[1])}</p>${item.email?'<p><a href="mailto:rusiam3ak@gmail.com" dir="ltr">rusiam3ak@gmail.com</a></p>':''}<p><a href="../${item.link}">${bilingual('Подробнее','المزيد من التفاصيل')}</a></p></details>`;
+const renderFaq=(item)=>`<details><summary>${bilingual(item.ru[0],item.ar[0])}</summary><div class="faq-answer"><p data-language="ru">${escape(item.ru[1])}</p><p data-language="ar" hidden>${escape(item.ar[1])}</p>${item.email?'<p><a href="mailto:rusiam3ak@gmail.com" dir="ltr">rusiam3ak@gmail.com</a></p>':''}<p class="faq-answer-link"><a href="../${item.link}">${bilingual('Подробнее','المزيد من التفاصيل')}</a></p></div></details>`;
 const originalFaq=faq.ru.map((ru,i)=>({ru,ar:faq.ar[i],link:originalFaqLinks[i]}));
 const faqRows=`<h2>${bilingual('Первые вопросы','الأسئلة الأولى')}</h2>${originalFaq.map(renderFaq).join('')}<h2>${bilingual('Повседневная жизнь','الحياة اليومية')}</h2>${faqExtra.map(renderFaq).join('')}<h2>${bilingual('О проекте и поддержке','عن المشروع والدعم')}</h2>${faqProject.map(renderFaq).join('')}`;
 write('faq',page({title:'Вопросы и ответы',description:'Частые вопросы студентов о жизни в России',depth:1,pagePath:'faq/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1>${bilingual('Вопросы и ответы','الأسئلة والأجوبة')}</h1><div class="faq-list">${faqRows}</div>`}));
