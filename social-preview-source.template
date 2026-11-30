@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Обложка Dalil Russia для ссылок</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{width:1200px;height:630px;margin:0}
+    body{font-family:"Segoe UI",Tahoma,sans-serif;color:#f5f0e5;background:#061410}
+    .art{position:relative;width:1200px;height:630px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#204637 0%,#10271d 48%,#061410 85%)}
+    .art::before{content:"";position:absolute;inset:0;background:url("arabesque-tile.svg") center center/220px;opacity:.35;mask-image:radial-gradient(ellipse at center,transparent 30%,black 95%)}
+    .art::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 11% 24%,#d2b9826b 0 1px,transparent 2px),radial-gradient(circle at 87% 73%,#d2b9825b 0 1px,transparent 2px),radial-gradient(circle at 25% 80%,#d2b98243 0 1px,transparent 2px),radial-gradient(circle at 72% 14%,#d2b9824d 0 1px,transparent 2px)}
+    .content{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translateY(-1px)}
+    .seal{width:60px;height:60px;margin-bottom:18px}
+    h1{font-size:83px;line-height:1.04;letter-spacing:-.06em;font-weight:650;margin:0}
+    .arabic-name{font:500 57px/1.22 Tahoma,"Segoe UI",sans-serif;color:#cae6ce;margin-top:9px}
+    .alias{display:flex;gap:13px;align-items:center;justify-content:center;margin-top:15px;font-size:25px;font-weight:500;color:#edcd95}
+    .alias .divider{height:17px;width:1px;background:#c9ab75a8;transform:rotate(21deg)}
+    .alias [lang=ar]{font:500 27px/1.2 Tahoma,"Segoe UI",sans-serif}
+    .tag{display:flex;gap:15px;align-items:center;margin-top:38px;font-size:23px;font-weight:500}
+    .tag i{width:4px;height:4px;border-radius:50%;background:#d9b377}
+    .tag [lang=ar]{font:500 25px/1.2 Tahoma,"Segoe UI",sans-serif;color:#cae6ce}
+    .domain{margin-top:27px;padding:13px 23px 0;border-top:1px solid #d9b37780;font-size:28px;letter-spacing:.04em;color:#edcd95}
+  </style>
+</head>
+<body><div class="art"><div class="content"><img class="seal" src="favicon.svg" alt=""><h1>Россия рядом</h1><div class="arabic-name" lang="ar" dir="rtl">روسيا معك</div><div class="alias"><span>Dalil Russia</span><span class="divider" aria-hidden="true"></span><span lang="ar" dir="rtl">دليل روسيا</span></div><div class="tag"><span>Два мира. Больше возможностей.</span><i aria-hidden="true"></i><span lang="ar" dir="rtl">عالمان، وفرص أكثر.</span></div><div class="domain">dalilrussia.com</div></div></div></body>
+</html>
