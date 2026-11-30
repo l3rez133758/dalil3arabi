@@ -29,14 +29,14 @@ if(region){
   const regionQuery=document.querySelector('#portal-region-query');
   const suggestions=document.querySelector('#portal-region-suggestions');
   const allOptions=[...region.options].filter(option=>option.value);
-  const openRegion=option=>{region.value=option.value;region.dispatchEvent(new Event('change'))};
+  const openRegion=option=>{region.value=option.value;regionQuery.value=option.dataset[language];region.dispatchEvent(new Event('change'))};
   if(regionQuery){
-    regionQuery.hidden=false;
     let active=-1;
     const close=()=>{suggestions.hidden=true;regionQuery.setAttribute('aria-expanded','false');regionQuery.removeAttribute('aria-activedescendant');active=-1};
     const setActive=index=>{const buttons=[...suggestions.querySelectorAll('button')];if(!buttons.length)return;active=(index+buttons.length)%buttons.length;buttons.forEach((button,i)=>button.classList.toggle('is-active',i===active));regionQuery.setAttribute('aria-activedescendant',buttons[active].id);buttons[active].scrollIntoView({block:'nearest'})};
     const show=()=>{
-      const query=regionQuery.value.trim().toLocaleLowerCase();
+      const selectedLabel=region.selectedOptions[0]?.dataset[language];
+      const query=(regionQuery.value===selectedLabel?'':regionQuery.value.trim()).toLocaleLowerCase();
       const found=allOptions.filter(option=>`${option.dataset.ru} ${option.dataset.ar}`.toLocaleLowerCase().includes(query));
       suggestions.replaceChildren(...found.map((option,i)=>{const button=document.createElement('button');button.type='button';button.id=`region-suggestion-${i}`;button.setAttribute('role','option');button.textContent=option.dataset[language];button.addEventListener('click',()=>openRegion(option));return button}));
       if(!found.length){const message=document.createElement('p');message.textContent=language==='ar'?'لم نعثر على منطقة. جرّب اسمًا آخر.':'Регион не найден. Попробуйте другое название.';suggestions.append(message)}
@@ -48,7 +48,8 @@ if(region){
     document.addEventListener('click',event=>{if(!event.target.closest('.region-combobox'))close()});
     document.addEventListener('portal-language-change',()=>{if(!suggestions.hidden)show()});
   }
-  region.value=store.get('guide-region')||'';
+  const savedRegion=store.get('guide-region');
+  if(savedRegion&&allOptions.some(option=>option.value===savedRegion)){region.value=savedRegion;regionQuery.value=region.selectedOptions[0].dataset[language]}
   region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href});
 }
 const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
