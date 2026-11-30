@@ -55,7 +55,7 @@ if(!home.includes('hero-campus.jpg')||!home.includes('Россия × Арабс
 const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match=>match[1]).slice(0,6);
 if(featured.join(',')!=='moscow-city,tatarstan,petersburg,bashkortostan,chechnya,dagestan')errors.push(`Featured regions out of order: ${featured.join(',')}`);
 const mapPage=fs.readFileSync(path.join(root,'maps','index.html'),'utf8');
-if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-city"')||!mapPage.includes('id="map-other"'))errors.push('Embedded map or city selector missing');
+if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-region-query"')||!mapPage.includes('id="map-capital-name"')||mapPage.includes('id="map-city-query"'))errors.push('Embedded map or region selector missing');
 if([...mapPage.matchAll(/data-city="[^"]+"/g)].length!==89)errors.push('Map capitals are incomplete');
 const settlements=JSON.parse(fs.readFileSync(path.join(root,'settlements.json'),'utf8')).regions;
 if(Object.keys(settlements).length!==89||settlements.moscow.filter(place=>place.kind==='city').length!==74)errors.push('Settlement coverage is incomplete');

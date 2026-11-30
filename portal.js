@@ -51,62 +51,42 @@ if(region){
   if(savedRegion&&allOptions.some(option=>option.value===savedRegion)){region.value=savedRegion;regionQuery.value=region.selectedOptions[0].dataset[language]}
   region.addEventListener('change',()=>{store.set('guide-region',region.value);if(region.value)location.href=new URL(`regions/${encodeURIComponent(region.value)}/`,pageRoot).href});
 }
-const mapRegion=document.querySelector('#map-region'),mapCity=document.querySelector('#map-city'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
-function visibleCities(places,capital,regionId){
-  const relevant={moscow:['Дубна'],tatarstan:['Елабуга'],kursk:['Железногорск']};
-  const large=places.filter(place=>place.kind==='city'&&(place.name===capital||(place.population||0)>=100000)).slice(0,8);
-  for(const name of relevant[regionId]||[]){const place=places.find(item=>item.kind==='city'&&item.name===name);if(place&&!large.some(item=>item.name===name))large.push(place)}
-  return large.length?large:[{name:capital,kind:'city',municipality:''}];
-}
+const mapRegion=document.querySelector('#map-region'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
+function mapQueryForRegion(selected,category){const city=selected.dataset.city,region=selected.dataset.regionRu;return `${city===region?city:`${city} ${region}`} ${category}`}
 if(mapFrame){
-  const mapFallback=document.querySelector('#map-fallback'),mapOther=document.querySelector('#map-other');
-  const mapRegionQuery=document.querySelector('#map-region-query'),mapCityQuery=document.querySelector('#map-city-query');
-  let settlements={},citiesReady=false;
+  const mapFallback=document.querySelector('#map-fallback'),mapCapital=document.querySelector('#map-capital-name');
+  const mapRegionQuery=document.querySelector('#map-region-query');
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
   const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
-  const populateCities=(restore=true)=>{
-    const selected=mapRegion.selectedOptions[0],capital=selected.dataset.city;
-    const places=visibleCities(settlements[mapRegion.value]||[],capital,mapRegion.value);
-    const counts=new Map();places.forEach(place=>counts.set(place.name,(counts.get(place.name)||0)+1));
-    const empty=document.createElement('option');empty.value='';empty.textContent=language==='ar'?'اختر المدينة':'Выберите город';
-    const options=places.map(place=>{const option=document.createElement('option'),duplicate=counts.get(place.name)>1;option.value=duplicate?`${place.name} — ${place.kind==='city'?'город':'посёлок'}`:place.name;option.dataset.query=duplicate?`${place.kind==='city'?'город':'посёлок'} ${place.name}`:place.name;option.dataset.ru=place.name;option.dataset.ar=place.name===capital?selected.dataset.cityAr:place.name;option.textContent=place.name===capital&&language==='ar'?selected.dataset.cityAr:option.value;return option});
-    const savedCity=restore?(new URLSearchParams(location.search).get('city')||((store.get('guide-map-region')===mapRegion.value)?store.get('guide-map-city'):'')):'';
-    mapCity.replaceChildren(empty,...options);
-    mapOther.value='';
-    if(savedCity){if(options.some(option=>option.value===savedCity))mapCity.value=savedCity;else mapOther.value=savedCity}
-  };
   const updateMap=()=>{
-    const selected=mapRegion.selectedOptions[0],city=mapOther.value.trim()||mapCity.value,place=mapOther.value.trim()||mapCity.selectedOptions[0]?.dataset.query||'';
-    const query=`${place||selected.dataset.ru} ${selected.dataset.ru} ${mapCategory.value}`;
+    const selected=mapRegion.selectedOptions[0],city=selected.dataset.city;
+    const query=mapQueryForRegion(selected,mapCategory.value);
     const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
     if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
     mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
     mapRegionQuery.value=language==='ar'?selected.dataset.ar:selected.dataset.ru;
-    mapCityQuery.value=city?(language==='ar'&&!mapOther.value.trim()?mapCity.selectedOptions[0]?.dataset.ar||city:city):'';
+    mapCapital.dataset.ru=city;mapCapital.dataset.ar=selected.dataset.cityAr;mapCapital.textContent=language==='ar'?selected.dataset.cityAr:city;
     mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
-    store.set('guide-map-region',mapRegion.value);store.set('guide-map-city',city);store.set('guide-region',mapRegion.value);
-    const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);if(city)params.set('city',city);else params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
+    store.set('guide-map-region',mapRegion.value);store.set('guide-region',mapRegion.value);
+    const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
   };
-  const searchable=(input,list,select,manual=false)=>{
+  const searchable=(input,list,select)=>{
     const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false')};
-    const commitManual=()=>{const value=input.value.trim();if(!value)return;select.value='';mapOther.value=value;close();updateMap()};
-    const show=()=>{const selected=select.selectedOptions[0],selectedLabel=language==='ar'?selected?.dataset.ar:selected?.dataset.ru;const query=(input.value===selectedLabel?'':input.value.trim()).toLocaleLowerCase();const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''}`.toLocaleLowerCase().includes(query)).slice(0,30);const buttons=matches.map(option=>{const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?option.dataset.ar||option.textContent:option.textContent;button.addEventListener('click',()=>{select.value=option.value;close();select.dispatchEvent(new Event('change'))});return button});if(manual&&query&&!matches.some(option=>`${option.dataset.ru||''} ${option.dataset.ar||''}`.toLocaleLowerCase().split(' ').includes(query))){const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?`استخدم «${input.value.trim()}»`:`Использовать «${input.value.trim()}»`;button.addEventListener('click',commitManual);buttons.push(button)}list.replaceChildren(...buttons);list.hidden=!buttons.length;input.setAttribute('aria-expanded',String(!!buttons.length))};
-    input.addEventListener('input',()=>{if(manual&&!input.value.trim()){select.value='';mapOther.value='';updateMap()}show()});input.addEventListener('focus',show);
-    input.addEventListener('keydown',event=>{if(event.key==='Escape'){close();updateMap()}if(event.key==='Enter'){event.preventDefault();if(!list.hidden)list.querySelector('button')?.click();else if(manual)commitManual()}});
+    const show=()=>{const selected=select.selectedOptions[0],selectedLabel=language==='ar'?selected?.dataset.ar:selected?.dataset.ru;const query=(input.value===selectedLabel?'':input.value.trim()).toLocaleLowerCase();const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''}`.toLocaleLowerCase().includes(query)).slice(0,30);const buttons=matches.map(option=>{const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?option.dataset.ar||option.textContent:option.textContent;button.addEventListener('click',()=>{select.value=option.value;close();select.dispatchEvent(new Event('change'))});return button});list.replaceChildren(...buttons);list.hidden=!buttons.length;input.setAttribute('aria-expanded',String(!!buttons.length))};
+    input.addEventListener('input',show);input.addEventListener('focus',show);
+    input.addEventListener('keydown',event=>{if(event.key==='Escape'){close();updateMap()}if(event.key==='Enter'&&!list.hidden){event.preventDefault();list.querySelector('button')?.click()}});
     document.addEventListener('click',event=>{if(!input.parentElement.contains(event.target)){close();updateMap()}});
     return close;
   };
-  searchable(mapRegionQuery,document.querySelector('#map-region-suggestions'),mapRegion);
-  const closeCitySearch=searchable(mapCityQuery,document.querySelector('#map-city-suggestions'),mapCity,true);
+  const closeRegionSearch=searchable(mapRegionQuery,document.querySelector('#map-region-suggestions'),mapRegion);
   mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
-  mapRegion.addEventListener('change',()=>{store.set('guide-map-city','');mapRegionQuery.value='';mapCityQuery.value='';closeCitySearch();const params=new URLSearchParams(location.search);params.delete('city');history.replaceState(null,'',`?${params}`);populateCities(false);updateMap()});
-  mapCity.addEventListener('change',()=>{mapOther.value='';updateMap()});
+  mapRegion.addEventListener('change',()=>{closeRegionSearch();updateMap()});
   mapCategory.addEventListener('change',updateMap);
-  document.addEventListener('portal-language-change',()=>{mapRegionQuery.placeholder=language==='ar'?'اختر المنطقة':'Выберите регион';mapCityQuery.placeholder=language==='ar'?'اختر المدينة':'Выберите город';if(!citiesReady)return;const city=mapOther.value||mapCity.value;populateCities(false);if(city){if([...mapCity.options].some(option=>option.value===city))mapCity.value=city;else mapOther.value=city}updateMap()});
-  fetch(`/settlements.json${assetQuery}`).then(response=>{if(!response.ok)throw Error(response.status);return response.json()}).then(data=>{settlements=data.regions;populateCities();citiesReady=true;updateMap()}).catch(()=>{populateCities();citiesReady=true;updateMap()});
+  document.addEventListener('portal-language-change',()=>{mapRegionQuery.placeholder=language==='ar'?'اختر المنطقة':'Выберите регион';updateMap()});
+  updateMap();
 }
-document.querySelectorAll('a[data-map-category]').forEach(link=>{const url=new URL(link.href,location.href),storedRegion=store.get('guide-map-region')||store.get('guide-region'),forcedRegion=link.dataset.mapRegion,region=forcedRegion||storedRegion,storedCity=store.get('guide-map-city');if(region)url.searchParams.set('region',region);if(storedCity&&(!forcedRegion||store.get('guide-map-region')===forcedRegion))url.searchParams.set('city',storedCity);url.searchParams.set('category',link.dataset.mapCategory);link.href=url.href});
+document.querySelectorAll('a[data-map-category]').forEach(link=>{const url=new URL(link.href,location.href),storedRegion=store.get('guide-map-region')||store.get('guide-region'),forcedRegion=link.dataset.mapRegion,region=forcedRegion||storedRegion;if(region)url.searchParams.set('region',region);url.searchParams.delete('city');url.searchParams.set('category',link.dataset.mapCategory);link.href=url.href});
 const backToTop=document.querySelector('#back-to-top');
 if(backToTop){
   const sync=()=>{const visible=scrollY>Math.max(280,innerHeight*.55);backToTop.classList.toggle('is-visible',visible);backToTop.setAttribute('aria-hidden',String(!visible));backToTop.tabIndex=visible?0:-1};
