@@ -6,6 +6,7 @@ import { extras, foodServices } from './portal-extra.mjs';
 import { renderMapPage } from './map-page.mjs';
 import { renderRegionPage } from './regional-page.mjs';
 import { generateArabicPages } from './generate-ar.mjs';
+import { faqExtra, faqProject } from './faq-extra.mjs';
 
 const root = process.env.PORTAL_OUTPUT_ROOT ? path.resolve(process.env.PORTAL_OUTPUT_ROOT) : fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
 const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
@@ -198,7 +199,10 @@ write('support',page({title:'Поддержка',description:'Свяжитесь
 write('about',page({title:'О проекте',description:'Россия рядом — справочник для арабоязычных студентов по всей России',depth:1,pagePath:'about/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><article class="portal-article"><h1>${bilingual('О проекте','عن المشروع')}</h1><p data-language="ru">«Россия рядом» — двуязычный информационный справочник для арабоязычных студентов по всей России. Он помогает найти отправную точку по вопросам въезда, документов, учёбы, жилья, работы, здоровья и повседневной жизни. Сведения по регионам дополняют общие инструкции.</p><p data-language="ar" hidden>«روسيا معك» دليل معلوماتي ثنائي اللغة للطلاب الناطقين بالعربية في جميع أنحاء روسيا. يساعدك على البدء في مسائل الدخول والوثائق والدراسة والسكن والعمل والصحة والحياة اليومية. وتُكمّل المعلومات المحلية الإرشادات العامة.</p><p data-language="ru">Мы стремимся опираться на официальные и проверяемые источники. Правила и условия могут меняться; перед важным решением проверьте актуальную информацию в соответствующем учреждении.</p><p data-language="ar" hidden>نسعى إلى الاستناد إلى مصادر رسمية قابلة للتحقق. قد تتغير القواعد والشروط؛ تحقّق من المعلومات الحالية لدى الجهة المختصة قبل اتخاذ قرار مهم.</p><p><a href="../support/">${bilingual('Связаться с проектом','تواصل معنا')}</a></p></article>`}));
 
 const faq = context.window.guideContent.faq;
-const faqRows = faq.ru.map(([question,answer],i) => `<details><summary>${bilingual(question,faq.ar[i][0])}</summary><p data-language="ru">${escape(answer)}</p><p data-language="ar" hidden>${escape(faq.ar[i][1])}</p></details>`).join('');
+const originalFaqLinks=['documents/','health/health/','housing/','regions/'];
+const renderFaq=(item)=>`<details><summary>${bilingual(item.ru[0],item.ar[0])}</summary><p data-language="ru">${escape(item.ru[1])}</p><p data-language="ar" hidden>${escape(item.ar[1])}</p>${item.email?'<p><a href="mailto:rusiam3ak@gmail.com" dir="ltr">rusiam3ak@gmail.com</a></p>':''}<p><a href="../${item.link}">${bilingual('Подробнее','المزيد من التفاصيل')}</a></p></details>`;
+const originalFaq=faq.ru.map((ru,i)=>({ru,ar:faq.ar[i],link:originalFaqLinks[i]}));
+const faqRows=`<h2>${bilingual('Первые вопросы','الأسئلة الأولى')}</h2>${originalFaq.map(renderFaq).join('')}<h2>${bilingual('Повседневная жизнь','الحياة اليومية')}</h2>${faqExtra.map(renderFaq).join('')}<h2>${bilingual('О проекте и поддержке','عن المشروع والدعم')}</h2>${faqProject.map(renderFaq).join('')}`;
 write('faq',page({title:'Вопросы и ответы',description:'Частые вопросы студентов о жизни в России',depth:1,pagePath:'faq/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1>${bilingual('Вопросы и ответы','الأسئلة والأجوبة')}</h1><div class="faq-list">${faqRows}</div>`}));
 
 const regionCards = regions.map(item => {const label=featuredRegionNames[item.id]||item.name;return `<a class="portal-card" href="${item.id}/" data-search="${escape([...item.name,...label].join(' '))}"><strong>${bilingual(...label)}</strong><span class="card-arrow" aria-hidden="true">↗</span></a>`}).join('');
@@ -213,6 +217,7 @@ for(const item of regions){
 
 const searchIndex = [
   ...topics.map(topic=>({title:topic.ru[0],titleAr:topic.ar[0],description:summary(topic.ru[1]),descriptionAr:summary(topic.ar[1]),text:searchTerms(topic.ru[1]),textAr:searchTerms(topic.ar[1]),keys:topic.keys||[],category:groupOf(topic.id).title,url:linkOf(topic.id)})),
+  ...[...originalFaq,...faqExtra,...faqProject].map(item=>({title:item.ru[0],titleAr:item.ar[0],description:item.ru[1],descriptionAr:item.ar[1],text:searchTerms(item.ru[1]),textAr:searchTerms(item.ar[1]),keys:item.keys||[],category:['Вопросы и ответы','الأسئلة والأجوبة'],url:'faq/'})),
   ...regions.map(item=>{const profile=regionalProfiles[item.id],universityKeys=profile.universities.flatMap(entry=>entry.name);return {title:item.name[0],titleAr:item.name[1],description:`Региональный студенческий гид: ${item.city[0]}`,descriptionAr:`دليل الطالب الإقليمي: ${item.city[1]}`,text:searchTerms([item.name.join(' '),item.city.join(' '),profile.studentCities.join(' '),universityKeys.join(' '),'университет жильё транспорт мечеть больница МФЦ миграция халяль работа'].join(' ')),textAr:searchTerms([item.name[1],item.city[1],profile.studentCities[1],universityKeys.join(' '),'جامعة سكن نقل مسجد مستشفى هجرة حلال عمل'].join(' ')),keys:['регион',item.city[0],item.city[1],'منطقة'],category:['Регионы','المناطق'],url:`regions/${item.id}/`}})
 ];
 fs.writeFileSync(path.join(root,'search-index.json'),JSON.stringify(searchIndex));
