@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const root=process.env.PORTAL_OUTPUT_ROOT?path.resolve(process.env.PORTAL_OUTPUT_ROOT):fs.existsSync(path.resolve('dist','content.js'))?path.resolve('dist'):process.cwd();
 const files=[];
@@ -56,7 +57,32 @@ const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match
 if(featured.join(',')!=='moscow-city,tatarstan,petersburg,bashkortostan,chechnya,dagestan')errors.push(`Featured regions out of order: ${featured.join(',')}`);
 const mapPage=fs.readFileSync(path.join(root,'maps','index.html'),'utf8');
 if(!mapPage.includes('id="map-frame"')||!mapPage.includes('yandex.ru/map-widget/v1/')||!mapPage.includes('id="map-region-query"')||!mapPage.includes('id="map-capital-name"')||mapPage.includes('id="map-city-query"'))errors.push('Embedded map or region selector missing');
-if([...mapPage.matchAll(/data-city="[^"]+"/g)].length!==89)errors.push('Map capitals are incomplete');
+const regionContext=vm.createContext({window:{}});
+for(const file of ['regions.js','region-directory.js']){
+  vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),regionContext,{filename:file});
+}
+// Sevastopol is intentionally absent from the visible map selector.
+const expectedMapRegions=regionContext.window.guideRegions.filter(region=>region.id!=='sevastopol');
+for(const language of ['ru','ar']){
+  const file=language==='ar'?'ar/maps/index.html':'maps/index.html';
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  const selector=html.match(/<select\b[^>]*\bid="map-region"[^>]*>([\s\S]*?)<\/select>/)?.[1]||'';
+  const options=[...selector.matchAll(/<option\b([^>]*)>/g)].map(([,attributes])=>
+    Object.fromEntries([...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([,name,value])=>[name,value]))
+  );
+  const byId=new Map(options.map(option=>[option.value,option]));
+  if(options.length!==expectedMapRegions.length||byId.size!==options.length){
+    errors.push(`${file}: unexpected or duplicate map regions`);
+  }
+  for(const region of expectedMapRegions){
+    const option=byId.get(region.id);
+    if(!option)errors.push(`${file}: map region missing: ${region.id}`);
+    else if(!region.city?.[0]||!region.city?.[1]||option['data-city']!==region.city[0]||option['data-city-ar']!==region.city[1]){
+      errors.push(`${file}: incorrect or missing capital translation: ${region.id}`);
+    }
+  }
+  if(byId.has('sevastopol'))errors.push(`${file}: Sevastopol must not be a separate map option`);
+}
 const settlements=JSON.parse(fs.readFileSync(path.join(root,'settlements.json'),'utf8')).regions;
 if(Object.keys(settlements).length!==89||settlements.moscow.filter(place=>place.kind==='city').length!==74)errors.push('Settlement coverage is incomplete');
 for(const [region,places] of Object.entries(settlements)){
