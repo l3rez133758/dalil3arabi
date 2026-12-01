@@ -42,9 +42,10 @@ export function generateArabicPages(root, urls, siteUrl) {
     html = html.replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, value) => {
       if (/^(?:https?:|mailto:|tel:|data:|#)/.test(value)) return _match;
       const resolved = new URL(value, `https://local.invalid/${route}`).pathname.slice(1);
-      const prefix = attribute === 'href' && !resolved.startsWith('ar/') && !/\.(?:css|svg|png|jpe?g|js)$/i.test(resolved) ? '/ar/' : '/';
+      const prefix = attribute === 'href' && !resolved.startsWith('ar/') && !/\.(?:css|svg|png|jpe?g|webp|txt|js)$/i.test(resolved) ? '/ar/' : '/';
       return `${attribute}="${prefix}${resolved}${value.includes('?') ? '?' + value.split('?')[1] : ''}"`;
     });
+    html = html.replace(/alt="[^"]*" data-alt-ar="([^"]*)"/g, 'alt="$1"');
     const title = html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1]?.replace(/<[^>]+>/g, '') || 'دليل الطلاب في روسيا';
     const regionPage=route.startsWith('regions/')&&route!=='regions/';
     const firstParagraph=html.match(/<div data-language="ar"[^>]*>[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1]?.replace(/<button[^>]*class="copy-phrase"[^>]*>[\s\S]*?<\/button>/g,'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();

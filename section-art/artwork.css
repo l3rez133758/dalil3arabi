@@ -1,0 +1,32 @@
+/* Let each photographic plate keep its native proportions. */
+.editorial-art {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+.portal-hero-art {
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  background: transparent;
+}
+.editorial-art img,
+.category-intro .editorial-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: contain;
+}
+.editorial-art--city {
+  margin-block-end: 18px;
+}
+@media (min-width: 1100px) {
+  .portal-hero { grid-template-columns: minmax(0, .97fr) minmax(0, 1.03fr); }
+  .editorial-art--city { width: 840px; }
+}
