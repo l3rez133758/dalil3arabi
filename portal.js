@@ -72,10 +72,73 @@ if(mapFrame){
     const params=new URLSearchParams(location.search);params.set('region',mapRegion.value);params.delete('city');params.set('category',mapCategory.value);history.replaceState(null,'',`?${params}`);
   };
   const searchable=(input,list,select)=>{
-    const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false')};
-    const show=()=>{const selected=select.selectedOptions[0],selectedLabel=language==='ar'?selected?.dataset.ar:selected?.dataset.ru;const query=(input.value===selectedLabel?'':input.value.trim()).toLocaleLowerCase();const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''} ${option.dataset.city||''} ${option.dataset.cityAr||''}`.toLocaleLowerCase().includes(query));const buttons=matches.map(option=>{const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.textContent=language==='ar'?option.dataset.ar||option.textContent:option.textContent;button.addEventListener('click',()=>{select.value=option.value;close();select.dispatchEvent(new Event('change'))});return button});list.replaceChildren(...buttons);list.hidden=!buttons.length;input.setAttribute('aria-expanded',String(!!buttons.length))};
+    let active=-1,buttons=[];
+    const optionLabel=option=>option?.dataset[language]||option?.textContent||'';
+    const clearActive=()=>{
+      if(active>=0){
+        buttons[active].classList.remove('is-active');
+        buttons[active].setAttribute('aria-selected','false');
+      }
+      active=-1;
+      input.removeAttribute('aria-activedescendant');
+    };
+    const close=()=>{
+      clearActive();
+      list.hidden=true;
+      input.setAttribute('aria-expanded','false');
+    };
+    const show=()=>{
+      clearActive();
+      const selectedLabel=optionLabel(select.selectedOptions[0]);
+      const query=(input.value===selectedLabel?'':input.value.trim()).toLocaleLowerCase();
+      const matches=[...select.options].filter(option=>option.value&&`${option.dataset.ru||option.textContent} ${option.dataset.ar||''} ${option.dataset.city||''} ${option.dataset.cityAr||''}`.toLocaleLowerCase().includes(query));
+      buttons=matches.map((option,index)=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.id=`${list.id}-${index}`;
+        button.tabIndex=-1;
+        button.setAttribute('role','option');
+        button.setAttribute('aria-selected','false');
+        button.textContent=optionLabel(option);
+        button.addEventListener('click',()=>{
+          select.value=option.value;
+          select.dispatchEvent(new Event('change'));
+        });
+        return button;
+      });
+      list.replaceChildren(...buttons);
+      list.hidden=!buttons.length;
+      input.setAttribute('aria-expanded',String(!list.hidden));
+    };
     input.addEventListener('input',show);input.addEventListener('focus',show);
-    input.addEventListener('keydown',event=>{if(event.key==='Escape'){close();updateMap()}if(event.key==='Enter'&&!list.hidden){event.preventDefault();list.querySelector('button')?.click()}});
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Escape'||event.key==='Tab'){
+        if(event.key==='Escape')event.preventDefault();
+        close();
+        input.value=optionLabel(select.selectedOptions[0]);
+        return;
+      }
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        if(list.hidden)show();
+        if(!buttons.length)return;
+        event.preventDefault();
+        const step=event.key==='ArrowDown'?1:-1;
+        const next=active===-1?(step===1?0:buttons.length-1):(active+step+buttons.length)%buttons.length;
+        clearActive();
+        active=next;
+        const button=buttons[active];
+        button.classList.add('is-active');
+        button.setAttribute('aria-selected','true');
+        input.setAttribute('aria-activedescendant',button.id);
+        button.scrollIntoView({block:'nearest'});
+      }
+      if(event.key==='Enter'&&!list.hidden){
+        const button=buttons[active<0?0:active];
+        if(!button)return;
+        event.preventDefault();
+        button.click();
+      }
+    });
     document.addEventListener('click',event=>{if(!input.parentElement.contains(event.target)){close();updateMap()}});
     return close;
   };

@@ -18,7 +18,12 @@ export function renderRegionPage({item,profile,rent,rentSources,bilingual,escape
   const cityArt = {'moscow-city':'moscow',petersburg:'petersburg',tatarstan:'kazan',bashkortostan:'ufa',dagestan:'makhachkala',chechnya:'grozny',ingushetia:'ingushetia'}[item.id];
   const [regionRu,regionAr]=item.name,[cityRu,cityAr]=item.city;
   const [citiesRu,citiesAr]=profile.studentCities;
-  const map=(query,labelRu,labelAr)=>`<a data-map-region="${escape(item.id)}" data-map-category="${escape(query)}" href="../../maps/?region=${enc(item.id)}&category=${enc(query)}">${bilingual(labelRu,labelAr)}</a>`;
+  const map=(query,labelRu,labelAr)=>{
+    const label=bilingual(labelRu,labelAr);
+    // Sevastopol is excluded from the site's map selector.
+    if(item.id==='sevastopol')return `<a href="https://yandex.ru/maps/?text=${enc(`${cityRu} ${query}`)}">${label}</a>`;
+    return `<a data-map-region="${escape(item.id)}" data-map-category="${escape(query)}" href="../../maps/?region=${enc(item.id)}&category=${enc(query)}">${label}</a>`;
+  };
   const source=(url,ru,ar)=>`<a href="${escape(url)}">${bilingual(ru,ar)}</a>`;
   const climate={
     severe:['Зима продолжительная и очень холодная: тёплая многослойная одежда и зимняя обувь нужны до приезда. Расстояния велики, поэтому поездки между населёнными пунктами следует планировать заранее.','الشتاء طويل وشديد البرودة؛ جهّز ملابس دافئة متعددة الطبقات وحذاءً شتويًا قبل الوصول. المسافات كبيرة، لذلك خطط للسفر بين المدن مسبقًا.'],
