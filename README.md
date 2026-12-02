@@ -24,7 +24,7 @@
 
 По вопросам, предложениям и замечаниям:
 
-rusiam3ak@gmail.com
+info@dalilrussia.com
 
 ## Авторские права
 
