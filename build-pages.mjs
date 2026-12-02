@@ -212,9 +212,9 @@ ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.
 }
 const homeTopicGroups = [
   { title: ['Приезд и образование','القدوم والتعليم'], icon: 'arrivalStudy', slugs: ['arrival','documents','education'] },
-  { title: ['Жизнь в России','الحياة في روسيا'], icon: 'life', slugs: ['housing','transport','mobile','daily'] },
+  { title: ['Жизнь в России','الحياة في روسيا'], icon: 'life', slugs: ['housing','transport','food','mobile','daily'] },
   { title: ['Финансы и работа','المال والعمل'], icon: 'moneyWork', slugs: ['finance','career','shopping'] },
-  { title: ['Культура и традиции','الثقافة والتقاليد'], icon: 'cultureTraditions', slugs: ['food','culture','phrases'] },
+  { title: ['Культура и традиции','الثقافة والتقاليد'], icon: 'cultureTraditions', slugs: ['culture','phrases'] },
   { title: ['Здоровье и безопасность','الصحة والسلامة'], icon: 'healthSafety', slugs: ['health','emergency'] }
 ];
 const homeTopicRow = slug => {
