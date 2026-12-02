@@ -17,7 +17,9 @@ export function cover(id, placement, fallback) {
     topic: '(min-width: 1226px) 486px, (min-width: 601px) 40vw, calc(100vw - 32px)',
     city: '(min-width: 1100px) 840px, (min-width: 901px) 750px, (min-width: 601px) 90vw, calc(100vw - 32px)'
   };
-  const srcset = [480, 800, 1200, width].map(w => `/section-art/responsive/${id}-${w}.webp ${w}w`).join(', ');
+  const revision = id === 'transport' ? '?v=20261202b' : '';
+  const srcset = [480, 800, 1200, width].map(w => `/section-art/responsive/${id}-${w}.webp${revision} ${w}w`).join(', ');
+  fallback += revision;
   const [ru, ar] = landmarks[id] || ['', ''];
   const loading = placement === 'hero' ? 'fetchpriority="high"' : placement === 'city' ? 'loading="lazy"' : 'decoding="async"';
   return `<picture class="editorial-art editorial-art--${placement}"><source type="image/webp" srcset="${srcset}" sizes="${sizes[placement]}"><img src="${fallback}" width="${width}" height="${height}" alt="${ru}"${ar ? ` data-alt-ar="${ar}"` : ''} ${loading}></picture>`;
