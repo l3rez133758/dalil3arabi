@@ -31,8 +31,8 @@ window.guideRegions = [
         address: 'Грозный, ул. Мира, 68',
         addressAr: 'غروزني، شارع ميرا، 68',
         bank: 'https://www.vtb.ru/about/offices/branch2258/',
-        map: 'https://yandex.com/maps/org/bank_vtb/182394951833/reviews/',
-        exchangeSource: 'https://rucurrency.ru/bank-vtb/groznyj',
+        map: 'https://yandex.com/maps/org/bank_vtb/182394951833/',
+        exchangeVerifiedOn: '02.12.2026',
         score: 4.3, count: 536
       }
     ]

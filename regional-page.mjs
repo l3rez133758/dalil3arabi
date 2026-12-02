@@ -49,7 +49,12 @@ export function renderRegionPage({item,profile,rent,rentSources,bilingual,escape
   if(sectors.maritime.has(item.id))work.push(bilingual('транспорт, логистика и морская инфраструктура','النقل والخدمات اللوجستية والبنية البحرية'));
   if(sectors.tourism.has(item.id))work.push(bilingual('туризм и гостеприимство с выраженной сезонностью','السياحة والضيافة مع موسمية واضحة'));
   const localLinks=(item.links||[]).map(([ru,ar,url])=>`<li>${source(url,ru,ar)}</li>`).join('');
-  const cash=(item.cash||[]).map(entry=>`<div class="regional-office"><h3>${bilingual(...entry.name)}</h3><p><bdi dir="ltr">${escape(entry.address)}</bdi></p><p>${source(entry.bank,'Официальная страница','الصفحة الرسمية')} · <a href="${escape(entry.map)}">${bilingual('Яндекс Карты','خرائط ياندكس')}</a></p></div>`).join('');
+  const cash=(item.cash||[]).map(entry=>{
+    const verification=entry.exchangeVerifiedOn
+      ? `<p>${bilingual(`Банк указывает обмен валюты в услугах этого отделения. Сверено ${entry.exchangeVerifiedOn}.`,`يذكر البنك خدمة صرف العملات ضمن خدمات هذا الفرع. تاريخ التحقق: ${entry.exchangeVerifiedOn}.`)}</p>`
+      : '';
+    return `<div class="regional-office"><h3>${bilingual(...entry.name)}</h3><p><bdi dir="ltr">${escape(entry.address)}</bdi></p><p>${source(entry.bank,'Официальная страница','الصفحة الرسمية')} · <a href="${escape(entry.map)}">${bilingual('Яндекс Карты','خرائط ياندكس')}</a></p>${verification}</div>`;
+  }).join('');
   return `<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual('Регионы','المناطق')}</a></nav>
 <article class="regional-guide"><header class="regional-lead"><p class="eyebrow">${bilingual(`Проверено ${profile.verified}`,`تم التحقق في ${profile.verified}`)}</p><h1>${bilingual(regionRu,regionAr)}</h1><p data-language="ru">${escape(introRu)}</p><p data-language="ar" hidden>${escape(introAr)}</p></header>
 ${cityArt ? cover(cityArt, 'city', `../../section-art/${cityArt}.jpg`) : ''}
