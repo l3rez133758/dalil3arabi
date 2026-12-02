@@ -51,7 +51,10 @@ html[data-theme="dark"]{--hero-wash:#19372b;--hero-ornament:url("arabesque-tile.
 .region-search-label{display:block;font-weight:700;margin-top:28px}
 #region-query{display:block;width:min(100%,500px);min-height:46px;margin-top:8px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 #region-empty{margin-block:24px;color:var(--muted)}
-.portal-partner{padding-block:28px 34px}
+.portal-partner{flex-direction:column;align-items:center;gap:8px;padding-block:28px 34px}
+.portal-partner-link{display:inline-flex;max-width:100%;border-radius:10px}
+.portal-partner-link:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.portal-partner-caption{max-width:100%;color:var(--muted);font-size:.82rem;line-height:1.4;text-align:center}
 .portal-partner img{width:min(330px,82vw);background:var(--partner-mat);border:1px solid var(--partner-border);border-radius:10px;padding:17px 22px;box-shadow:0 5px 18px #0d211916}
 @media(max-width:900px){.portal-hero{min-height:0}.portal-hero-art{max-width:720px}}
 @media(max-width:600px){.portal-hero::before{inset-inline:-16px;background-size:auto,132px 132px}.portal-topic{padding-block:25px}.portal-topic table{min-width:480px}}
