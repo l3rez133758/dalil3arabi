@@ -12,6 +12,16 @@ const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/dalilrussia\.com\/([^<
 const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
 if(!robots.includes('Sitemap: https://dalilrussia.com/sitemap.xml')||/Disallow:\s*\//i.test(robots))errors.push('robots.txt blocks or omits the sitemap');
 if(listed.size!==[...sitemap.matchAll(/<loc>/g)].length||listed.has('search/')||listed.has('ar/search/'))errors.push('Sitemap includes duplicate or search URLs');
+for (const [,route,entry] of sitemap.matchAll(/<url><loc>https:\/\/dalilrussia\.com\/([^<]*)<\/loc>([\s\S]*?)<\/url>/g)) {
+  const ru=route.startsWith('ar/')?route.slice(3):route;
+  const ar=`ar/${ru}`;
+  if (!fs.existsSync(path.join(root,route,'index.html'))) errors.push(`Sitemap target missing: /${route}`);
+  for (const [language,alternate] of [['ru',ru],['ar',ar],['x-default',ru]]) {
+    if (!listed.has(alternate)||!entry.includes(`hreflang="${language}" href="https://dalilrussia.com/${alternate}"`)) {
+      errors.push(`Sitemap alternate missing or incorrect: /${route} (${language})`);
+    }
+  }
+}
 const seoTitles=new Set(),seoDescriptions=new Set();
 for(const file of files){
   if(['connecting-worlds.html','404.html'].includes(path.basename(file))||/^yandex_[a-f0-9]+\.html$/.test(path.basename(file)))continue;
@@ -50,7 +60,10 @@ for(const file of files){
 }
 const index=JSON.parse(fs.readFileSync(path.join(root,'search-index.json'),'utf8'));
 for(const item of index){if(!fs.existsSync(path.join(root,item.url,'index.html')))errors.push(`Search target missing: ${item.url}`);if(!item.titleAr||!item.descriptionAr)errors.push(`Arabic text missing: ${item.url}`)}
-for(const category of [...new Set(index.map(item=>item.url.split('/')[0]))].filter(category=>!['regions','faq','phrases'].includes(category))){const html=fs.readFileSync(path.join(root,category,'index.html'),'utf8');if(!html.includes('class="portal-topic"')||!html.includes('data-language="ar"'))errors.push(`Category content missing: ${category}`)}
+for(const category of [...new Set(index.map(item=>item.url.split('/')[0]))].filter(category=>!['regions','faq','phrases'].includes(category))){
+  const html=fs.readFileSync(path.join(root,category,'index.html'),'utf8');
+  if(!/class="portal-topic\b/.test(html)||!html.includes('data-ar='))errors.push(`Category content missing: ${category}`);
+}
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
 if(!home.includes('hero-campus.jpg')||!home.includes('Россия × Арабский мир'))errors.push('Hero update missing');
 const featured=[...home.matchAll(/<option value="([^"]+)" data-ru=/g)].map(match=>match[1]).slice(0,6);

@@ -75,7 +75,7 @@ tyumen|Тюменский государственный университет|
 ulyanovsk|Ульяновский государственный университет|جامعة أوليانوفسك الحكومية|https://www.ulsu.ru/
 chelyabinsk|Южно-Уральский государственный университет|جامعة جنوب الأورال الحكومية|https://www.susu.ru/
 yaroslavl|Ярославский государственный университет имени П. Г. Демидова|جامعة ياروسلافل الحكومية|https://www.uniyar.ac.ru/
-moscow-city|Российский университет дружбы народов имени Патриса Лумумбы|جامعة الصداقة بين الشعوب|https://www.rudn.ru/;Московский государственный университет имени М. В. Ломоносова|جامعة موسكو الحكومية|https://www.msu.ru/
+moscow-city|Президентская академия (РАНХиГС)|الأكاديمية الرئاسية الروسية للاقتصاد الوطني والإدارة العامة|https://www.ranepa.ru/bakalavriat/napravleniya-i-programmy/|Профильные направления московского кампуса: государственное и муниципальное управление, экономика и менеджмент.|من أبرز تخصصات حرم موسكو: الإدارة الحكومية والبلدية، والاقتصاد، وإدارة الأعمال.|featured;Российский университет дружбы народов имени Патриса Лумумбы|جامعة الصداقة بين الشعوب|https://www.rudn.ru/;Московский государственный университет имени М. В. Ломоносова|جامعة موسكو الحكومية|https://www.msu.ru/
 petersburg|Санкт-Петербургский государственный университет|جامعة سانت بطرسبورغ الحكومية|https://spbu.ru/;Университет ИТМО|جامعة إيتـمو|https://itmo.ru/
 khanty-mansi|Югорский государственный университет|جامعة يوغرا الحكومية|https://www.ugrasu.ru/;Сургутский государственный университет|جامعة سورغوت الحكومية|https://www.surgu.ru/
 crimea|Крымский федеральный университет имени В. И. Вернадского|جامعة القرم الفدرالية|https://cfuv.ru/
@@ -83,7 +83,10 @@ sevastopol|Севастопольский государственный уни�
 
   const universities = Object.fromEntries(universityText.split('\n').map(line => {
     const divider=line.indexOf('|'),id=line.slice(0,divider),data=line.slice(divider+1);
-    const entries=data.split(';').map(raw=>{const [ru,ar,url]=raw.split('|');return {name:[ru,ar],url}});
+    const entries=data.split(';').map(raw=>{
+      const [ru,ar,url,focusRu,focusAr,placement]=raw.split('|');
+      return {name:[ru,ar],url,focus:focusRu&&focusAr?[focusRu,focusAr]:null,featured:placement==='featured'};
+    });
     return [id,entries];
   }));
 

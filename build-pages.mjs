@@ -9,6 +9,7 @@ import { renderRegionPage } from './regional-page.mjs';
 import { generateArabicPages } from './generate-ar.mjs';
 import { faqExtra, faqProject } from './faq-extra.mjs';
 import { phraseGroups } from './phrasebook.mjs';
+import { articleReviews, standaloneArticleSummaries } from './article-review.mjs';
 
 const root = process.env.PORTAL_OUTPUT_ROOT ? path.resolve(process.env.PORTAL_OUTPUT_ROOT) : fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
 const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
@@ -97,7 +98,9 @@ const groupOf = id => groups.find(group => group.ids.includes(id));
 const linkOf = id => {
   const group = groupOf(id);
   if (!group) throw new Error(`No category for ${id}`);
-  return group.ids.length === 1 ? `${group.slug}/` : `${group.slug}/${id}/`;
+  return group.ids.length === 1 && !Object.hasOwn(standaloneArticleSummaries,id)
+    ? `${group.slug}/`
+    : `${group.slug}/${id}/`;
 };
 const bilingual = (ru, ar, tag = 'span') => `<${tag} data-ru="${escape(ru)}" data-ar="${escape(ar)}">${escape(ru)}</${tag}>`;
 const russianPhrases = html => html.split(/(<[^>]+>)/g).map(part => part.startsWith('<') ? part : part.replace(/«([^»]*[А-Яа-яЁё][^»]*)»/g, (_match, phrase) => `<span class="ru-phrase" lang="ru" dir="ltr"><bdi>«${phrase}»</bdi><button type="button" class="copy-phrase" aria-label="نسخ العبارة الروسية" data-phrase="${escape(phrase)}">نسخ</button></span>`)).join('');
@@ -164,6 +167,11 @@ function write(route, html) {
   fs.writeFileSync(path.join(directory, 'index.html'), withImageSizes);
 }
 function articleOnCategory(group,id) {
+  const overview=standaloneArticleSummaries[id];
+  if (overview) {
+    const topic=topics.find(item=>item.id===id);
+    return `<section class="portal-topic portal-article" id="${escape(id)}"><h2>${bilingual(topic.ru[0],topic.ar[0])}</h2><p>${bilingual(...overview)}</p><p><a href="${id}/">${bilingual('Читать инструкцию','اقرأ الدليل')}</a></p></section>`;
+  }
   const html=fs.readFileSync(path.join(root,group.slug,id,'index.html'),'utf8');
   const article=html.match(/<article class="portal-article">([\s\S]*?)<\/article>/)?.[1];
   if (!article) throw new Error(`Article markup missing: ${id}`);
@@ -174,6 +182,12 @@ function articleOnCategory(group,id) {
     return `${attr}="${relative}${target.pathname.endsWith('/')&&!relative.endsWith('/')?'/':''}${target.search}${target.hash}"`;
   });
   return `<section class="portal-topic" id="${escape(id)}">${rebased}</section>`;
+}
+function reviewSection(id) {
+  const review=articleReviews[id];
+  if (!review) return '';
+  const date=review.date.split('-').reverse().join('.');
+  return `<section class="regional-sources"><h2>${bilingual('Источники и дата проверки','المصادر وتاريخ التحقق')}</h2><p>${bilingual('Проверено','تاريخ التحقق')} <time datetime="${review.date}">${date}</time></p><ul>${review.sources.map(([url,ru,ar])=>`<li><a href="${escape(url)}">${bilingual(ru,ar)}</a></li>`).join('')}</ul></section>`;
 }
 const articleNotices={
   visa:['Условия въезда и учебной визы зависят от гражданства, документа, цели и срока поездки. Перед покупкой билета проверьте требования в консульстве России и принимающем вузе. Сайт не оформляет визы.','تختلف شروط الدخول وتأشيرة الدراسة بحسب الجنسية ووثيقة السفر والغرض من الرحلة ومدتها. تحقّق من المتطلبات لدى القنصلية الروسية والجامعة المستقبِلة قبل شراء التذكرة. الموقع لا يصدر التأشيرات.'],
@@ -201,6 +215,7 @@ ${contextNumbers}${emergencyBlock}${scopeNotice}
 <div data-language="ru">${body(topic.ru[1], topic.format === 'markdown')}</div><div data-language="ar" hidden>${russianPhrases(body(topic.ar[1], topic.format === 'markdown'))}</div>
 ${id === 'culture' ? `<p class="phrasebook-article-link"><a href="../../phrases/">${bilingual('Базовые фразы на русском для первых дней','عبارات روسية أساسية للأيام الأولى')}</a></p>` : ''}
 ${visaTable}${rentTable}${serviceCards}${mapLink}
+${reviewSection(id)}
 ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.action[2])}">${bilingual(topic.action[0],topic.action[1])}</a>` : ''}
 <nav class="related"><p>${bilingual('По теме','مواد ذات صلة')}</p>${related.map(found=>`<a href="../../${linkOf(found.id)}">${bilingual(found.ru[0],found.ar[0])}</a>`).join('')}</nav>
 <p class="article-support"><a href="../../support/">${bilingual('Не нашли ответ на свой вопрос? Мы всегда готовы помочь.','لم تجد إجابة عن سؤالك؟ نحن دائمًا على استعداد لمساعدتك.')}</a></p></article>`;
@@ -239,7 +254,7 @@ write('', page({title:'Жизнь и учёба в России',description:'Д
 
 const support = `<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><section class="support-panel"><div class="support-icon" aria-hidden="true">✉</div><h1>${bilingual('Мы всегда готовы вам помочь','نحن دائمًا على استعداد لمساعدتكم')}</h1><p data-language="ru">Если у вас возникли вопросы, связанные с обучением, проживанием или адаптацией в России, вы всегда можете обратиться к нам за справочной помощью по указанному адресу электронной почты.</p><p data-language="ar" hidden>إذا كانت لديكم أي استفسارات تتعلق بالدراسة أو الإقامة أو التأقلم مع الحياة في روسيا، يمكنكم دائمًا التواصل معنا للحصول على إرشاد معلوماتي عبر البريد الإلكتروني الموضح أدناه.</p><p data-language="ru">Мы ценим ваше время и стремимся предоставлять точные, понятные и содержательные ответы.</p><p data-language="ru">Не присылайте копии паспорта, визы, медицинских документов или банковские данные без необходимости. Если вопрос срочный или требует официального решения, обращайтесь непосредственно в компетентное учреждение.</p><p data-language="ar" hidden>نحن نقدّر وقتكم ونسعى إلى تقديم إجابات دقيقة وواضحة وشاملة.</p><p data-language="ar" hidden>لا ترسل نسخ جواز السفر أو التأشيرة أو السجلات الطبية أو البيانات المصرفية دون ضرورة. إذا كانت المسألة عاجلة أو تتطلب قرارًا رسميًا، فتواصل مباشرة مع الجهة المختصة.</p><p class="support-email"><a href="mailto:rusiam3ak@gmail.com" dir="ltr">rusiam3ak@gmail.com</a></p><div class="support-actions"><a class="primary" href="mailto:rusiam3ak@gmail.com">${bilingual('Написать нам','راسلونا')}</a><button type="button" id="copy-email">${bilingual('Скопировать адрес','نسخ العنوان')}</button></div><p id="copy-status" role="status"></p></section>`;
 write('support',page({title:'Поддержка',description:'Свяжитесь с проектом Россия рядом',depth:1,pagePath:'support/',content:support}));
-write('about',page({title:'О проекте',description:'Россия рядом — справочник для арабоязычных студентов по всей России',depth:1,pagePath:'about/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><article class="portal-article"><h1>${bilingual('О проекте','عن المشروع')}</h1><p data-language="ru">«Россия рядом» — двуязычный информационный справочник для арабоязычных студентов по всей России. Он помогает найти отправную точку по вопросам въезда, документов, учёбы, жилья, работы, здоровья и повседневной жизни. Сведения по регионам дополняют общие инструкции. Проект также известен как Dalil Russia.</p><p data-language="ar" hidden>«روسيا معك» دليل معلوماتي ثنائي اللغة للطلاب الناطقين بالعربية في جميع أنحاء روسيا. يساعدك على البدء في مسائل الدخول والوثائق والدراسة والسكن والعمل والصحة والحياة اليومية. وتُكمّل المعلومات المحلية الإرشادات العامة. ويُعرف المشروع أيضًا باسم Dalil Russia.</p><p data-language="ru">Мы стремимся опираться на официальные и проверяемые источники. Правила и условия могут меняться; перед важным решением проверьте актуальную информацию в соответствующем учреждении.</p><p data-language="ru">Сайт не является государственным сервисом, не оформляет документы и не заменяет индивидуальную юридическую, медицинскую или финансовую консультацию.</p><p data-language="ar" hidden>نسعى إلى الاستناد إلى مصادر رسمية قابلة للتحقق. قد تتغير القواعد والشروط؛ تحقّق من المعلومات الحالية لدى الجهة المختصة قبل اتخاذ قرار مهم.</p><p data-language="ar" hidden>هذا الموقع ليس خدمة حكومية، ولا يصدر الوثائق، ولا يغني عن استشارة قانونية أو طبية أو مالية تتعلق بحالتك.</p><p><a href="../support/">${bilingual('Связаться с проектом','تواصل معنا')}</a></p></article>`}));
+write('about',page({title:'О проекте',description:'Россия рядом — справочник для арабоязычных студентов по всей России',depth:1,pagePath:'about/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><article class="portal-article"><h1>${bilingual('О проекте','عن المشروع')}</h1><p data-language="ru">«Россия рядом» — двуязычный информационный справочник для арабоязычных студентов по всей России. Он помогает найти отправную точку по вопросам въезда, документов, учёбы, жилья, работы, здоровья и повседневной жизни. Сведения по регионам дополняют общие инструкции. Проект также известен как Dalil Russia.</p><p data-language="ar" hidden>«روسيا معك» دليل معلوماتي ثنائي اللغة للطلاب الناطقين بالعربية في جميع أنحاء روسيا. يساعدك على البدء في مسائل الدخول والوثائق والدراسة والسكن والعمل والصحة والحياة اليومية. وتُكمّل المعلومات المحلية الإرشادات العامة. ويُعرف المشروع أيضًا باسم Dalil Russia.</p><p>${bilingual('Этот сайт на безвозмездной основе создали студенты Президентской академии (РАНХиГС), чтобы помочь друзьям из арабского мира подготовиться к учёбе и освоиться в России.','أنشأ طلاب الأكاديمية الرئاسية الروسية للاقتصاد الوطني والإدارة العامة هذا الموقع من دون مقابل لمساعدة أصدقائنا من العالم العربي على الاستعداد للدراسة والتأقلم مع الحياة في روسيا.')}</p><p data-language="ru">Мы стремимся опираться на официальные и проверяемые источники. Правила и условия могут меняться; перед важным решением проверьте актуальную информацию в соответствующем учреждении.</p><p data-language="ru">Сайт не является государственным сервисом, не оформляет документы и не заменяет индивидуальную юридическую, медицинскую или финансовую консультацию.</p><p data-language="ar" hidden>نسعى إلى الاستناد إلى مصادر رسمية قابلة للتحقق. قد تتغير القواعد والشروط؛ تحقّق من المعلومات الحالية لدى الجهة المختصة قبل اتخاذ قرار مهم.</p><p data-language="ar" hidden>هذا الموقع ليس خدمة حكومية، ولا يصدر الوثائق، ولا يغني عن استشارة قانونية أو طبية أو مالية تتعلق بحالتك.</p><p><a href="../support/">${bilingual('Связаться с проектом','تواصل معنا')}</a></p></article>`}));
 
 const faq = context.window.guideContent.faq;
 const originalFaqLinks=['documents/','health/health/','housing/','regions/'];
