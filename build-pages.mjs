@@ -120,6 +120,7 @@ function page({ title, description, depth, content, pagePath, faqEntries=[] }) {
   const up = '../'.repeat(depth);
   const canonical = `${SITE_URL}/${pagePath}`;
   const displayTitle = pagePath === '' ? 'Россия рядом — путеводитель по учёбе и жизни в России' : `${title} · Россия рядом | روسيا معك`;
+  const tabTitle = pagePath === '' ? 'Россия рядом' : displayTitle;
   const webPage={ '@type':faqEntries.length?'FAQPage':'WebPage', '@id':`${canonical}#webpage`,name:title,description,url:canonical,inLanguage:'ru',isPartOf:{'@id':`${SITE_URL}/#website`} };
   if(faqEntries.length)webPage.mainEntity=faqEntries.map(item=>({'@type':'Question',name:item.ru[0],acceptedAnswer:{'@type':'Answer',text:item.ru[1]}}));
   const graph=[webPage];
@@ -128,9 +129,9 @@ function page({ title, description, depth, content, pagePath, faqEntries=[] }) {
   const schema=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c');
   return `<!doctype html>
 <html lang="ru" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(displayTitle)}</title><meta name="description" content="${escape(description)}">${pagePath === 'search/' ? '<meta name="robots" content="noindex,follow">' : ''}
+<title>${escape(tabTitle)}</title><meta name="description" content="${escape(description)}">${pagePath === 'search/' ? '<meta name="robots" content="noindex,follow">' : ''}
 <link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="ru" href="${canonical}"><link rel="alternate" hreflang="ar" href="${SITE_URL}/ar/${pagePath}"><link rel="alternate" hreflang="x-default" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Россия рядом | روسيا معك"><meta property="og:title" content="${escape(displayTitle)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SOCIAL_IMAGE_URL}"><meta property="og:image:secure_url" content="${SOCIAL_IMAGE_URL}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="Россия рядом · روسيا معك · Dalil Russia · دليل روسيا"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(displayTitle)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${SOCIAL_IMAGE_URL}"><script type="application/ld+json">${schema}</script>
-<link rel="icon" href="${up}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${up}style.css"><link rel="stylesheet" href="${up}portal.css?v=${assetVersion}">${content.includes('<picture class="editorial-art ') ? `<link rel="stylesheet" href="${up}section-art/artwork.css">` : ''}
+${pagePath === '' ? `<link rel="icon" href="${up}favicon.svg?v=2" type="image/svg+xml"><link rel="icon" href="${up}favicon-120.png?v=2" type="image/png" sizes="120x120"><link rel="apple-touch-icon" href="${up}apple-touch-icon.png?v=2" sizes="180x180">` : `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">`}<link rel="stylesheet" href="${up}style.css"><link rel="stylesheet" href="${up}portal.css?v=${assetVersion}">${content.includes('<picture class="editorial-art ') ? `<link rel="stylesheet" href="${up}section-art/artwork.css">` : ''}
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('guide-theme')||((matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light')}catch{}</script>
 <script defer src="${up}portal.js?v=${assetVersion}"></script>${pagePath===''?'<script src="intro-loader.js?v=5"></script>':''}</head>
 <body><a class="skip" href="#main">${bilingual('Перейти к содержанию','انتقل إلى المحتوى')}</a><header class="site-header"><div class="wrap portal-header">

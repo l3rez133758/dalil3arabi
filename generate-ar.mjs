@@ -57,7 +57,7 @@ export function generateArabicPages(root, urls, siteUrl) {
     const pageTitle=route===''?'روسيا معك | دليلك للدراسة والحياة في روسيا':regionPage?`الدراسة والحياة في ${title} | روسيا معك`:`${title} | روسيا معك`;
     const originalCanonical=new URL(source.match(/<link rel="canonical" href="([^"]+)">/)?.[1] || `${siteUrl}/${route}`).pathname.slice(1);
     const canonical = `${siteUrl}/ar/${originalCanonical}`;
-    html = html.replace(/<title>[^<]*<\/title>/, `<title>${metaEscape(pageTitle)}</title>`)
+    html = html.replace(/<title>[^<]*<\/title>/, `<title>${route===''?'روسيا معك':metaEscape(pageTitle)}</title>`)
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${metaEscape(description)}">`)
       .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${canonical}">`)
       .replace(/(<link rel="alternate" hreflang="ar" href=")[^"]+"/, `$1${canonical}"`)
