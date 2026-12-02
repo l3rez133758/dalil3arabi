@@ -28,6 +28,12 @@ for(const file of files){
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  if(/^(?:ar\/)?regions\/sevastopol$/.test(route)){
+    const crimea=`/${route.startsWith('ar/')?'ar/':''}regions/crimea/`;
+    const target=`${crimea}#sevastopol`;
+    if(listed.has(`${route}/`)||canonical!==`https://dalilrussia.com${crimea}`||!html.includes('content="noindex,follow"')||!html.includes(`http-equiv="refresh" content="0;url=${target}"`)||!html.includes(`href="${target}"`)||!fs.existsSync(path.join(root,crimea,'index.html')))errors.push(`${file}: invalid redirect to Crimea`);
+    continue;
+  }
   if(!listed.has(route===''?'':`${route}/`)&&!/<meta name="robots" content="noindex,follow">/.test(html)&&canonical===`https://dalilrussia.com/${route?`${route}/`:''}`)errors.push(`${file}: not listed in sitemap`);
   const language=route==='ar'||route.startsWith('ar/')?'ar':'ru';
   if(!html.includes(`<html lang="${language}"`)||!/<meta name="description"/.test(html)||!/<h1[ >]/.test(html))errors.push(`${file}: missing page metadata or H1`);

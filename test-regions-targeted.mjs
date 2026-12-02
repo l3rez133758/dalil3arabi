@@ -12,19 +12,45 @@ const context = vm.createContext({ window: {} });
 for (const file of ['regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js']) {
   vm.runInContext(readText(root, file), context, { filename: file });
 }
-const { guideRegions: regions, guideRegionalProfiles: profiles, guideRentPrices: rentPrices } = context.window;
+const { guideRegions: directory, guideRegionalProfiles: profiles, guideRentPrices: rentPrices } = context.window;
+const regions = directory.filter(region => region.id !== 'sevastopol');
 const requiredSections = ['study', 'housing', 'transport', 'daily', 'help', 'budget', 'places'];
-const mapExcludedRegion = 'sevastopol'; // This page still exists, but validate.mjs excludes it from the selector.
-assert.equal(regions.length, 89);
-assert.equal(new Set(regions.map(region => region.id)).size, 89, 'Duplicate region IDs');
+assert.equal(directory.length, 89);
+assert.equal(regions.length, 88);
+assert.equal(new Set(directory.map(region => region.id)).size, 89, 'Duplicate region IDs');
 assert.equal(Object.keys(profiles).length, 89);
 
 const index = JSON.parse(readText(root, 'search-index.json'));
 const regionIndex = index.filter(item => item.url.startsWith('regions/'));
 const indexByRoute = new Map(regionIndex.map(item => [item.url, item]));
-assert.equal(regionIndex.length, 89, 'Every region must be searchable via the common index');
-assert.equal(indexByRoute.size, 89, 'Duplicate regional search targets');
+assert.equal(regionIndex.length, regions.length, 'Every published region must be searchable');
+assert.equal(indexByRoute.size, regions.length, 'Duplicate regional search targets');
+assert(!indexByRoute.has('regions/sevastopol/'), 'Sevastopol must not have a separate search result');
+const cityAliases = indexByRoute.get('regions/crimea/').keys;
+for (const name of ['Севастополь', 'سيفاستوبول']) assert(cityAliases.includes(name));
 assert(!index.some(item => item.url.startsWith('ar/')), 'The shared index must use language-neutral routes');
+
+const sitemap = readText(root, 'sitemap.xml');
+for (const locale of locales) {
+  const { prefix, lang } = locale;
+  const legacy = `${prefix}regions/sevastopol/`;
+  const crimea = `${prefix}regions/crimea/`;
+  const target = `${crimea}#sevastopol`;
+  const home = readPage(root, prefix);
+  const catalog = readPage(root, `${prefix}regions/`);
+  const redirect = readPage(root, legacy);
+  assert(!home.includes('value="sevastopol"'), `${prefix} homepage must not offer Sevastopol separately`);
+  assert(!localLinks(catalog, `${prefix}regions/`).some(link => link.url.pathname === legacy));
+  assert(!sitemap.includes(`<loc>https://dalilrussia.com${legacy}</loc>`));
+  assertLanguage(redirect, legacy, locale);
+  assertInternalLinks(root, redirect, legacy);
+  assert(redirect.includes('content="noindex,follow"'));
+  assert(redirect.includes(`content="0;url=${target}"`));
+  assert(redirect.includes(`href="${target}"`));
+  const guide = readPage(root, crimea);
+  const note = guide.match(/<p id="sevastopol">[\s\S]*?<\/p>/)?.[0];
+  assert(note?.includes(lang === 'ar' ? '>سيفاستوبول مدينة' : '>Севастополь — город'), `${crimea} missing localized city note`);
+}
 
 function selectOptions(html, id) {
   const select = html.match(new RegExp(`<select\\b[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)<\\/select>`));
@@ -43,11 +69,10 @@ function checkMap(locale) {
   assert(!html.includes('id="map-city-query"'), `${route} city selector should not be shown`);
   const options = selectOptions(html, 'map-region');
   const byId = new Map(options.map(option => [option.value, option]));
-  assert.equal(options.length, regions.length - 1, `${route} map region count`);
+  assert.equal(options.length, regions.length, `${route} map region count`);
   assert.equal(byId.size, options.length, `${route} duplicate map regions`);
-  assert(!byId.has(mapExcludedRegion), `${route} Sevastopol must not be a separate map option`);
+  assert(!byId.has('sevastopol'), `${route} Sevastopol must not be a separate map option`);
   for (const { id, name, city } of regions) {
-    if (id === mapExcludedRegion) continue;
     const option = byId.get(id);
     assert(option, `${route} missing ${id}`);
     const [ru, ar] = id === 'crimea' ? ['Республика Крым', 'جمهورية القرم'] : name;
@@ -187,21 +212,6 @@ for (const region of regions) {
     assert.equal(switcher?.url.pathname, `${ar ? '/' : '/ar/'}regions/${id}/`, `${route} language switch`);
     const contextLinks = links.filter(link => link['data-map-category'] || link.url.pathname === `${prefix}maps/` && link.url.search);
     checked++;
-    if (id === mapExcludedRegion) {
-      assert.equal(contextLinks.length, 0, `${route} must not use the unsupported region in the site map`);
-      const sampleRoute = `${prefix}regions/tatarstan/`;
-      const expected = localLinks(readPage(root, sampleRoute), sampleRoute)
-        .filter(link => link['data-map-category'])
-        .map(link => `${city[0]} ${link['data-map-category']}`);
-      const direct = [...html.matchAll(/<a\b([^>]*)>/g)].map(([, attrs]) => attributes(attrs))
-        .filter(link => link.href?.startsWith('https://yandex.ru/maps/?text='));
-      assert(expected.length > 0, `${sampleRoute} missing reference categories`);
-      assert.deepEqual(direct.map(link => new URL(link.href).searchParams.get('text')).sort(), expected.sort(),
-        `${route} direct map searches must cover the regional categories and target ${city[0]}`);
-      assert(direct.every(link => link.target === '_blank' && link.rel?.split(' ').includes('noopener')),
-        `${route} direct map links must open safely in a new tab`);
-      continue;
-    }
     assert(contextLinks.length > 0, `${route} missing contextual maps`);
     for (const link of contextLinks) {
       assert.equal(link.url.pathname, `${prefix}maps/`, `${route} map link language`);
@@ -213,8 +223,8 @@ for (const region of regions) {
     }
   }
 }
-assert.equal(checked, 178);
-assert(priced >= 60, `Only ${priced} regions have market rent references`);
+assert.equal(checked, 176);
+assert(priced >= 59, `Only ${priced} published regions have market rent references`);
 assert(universities >= 80, `Only ${universities} verified university entries`);
 assert(limitedUniversities > 0, 'Limitations must be explicit where university data is unavailable');
 
@@ -222,4 +232,4 @@ const css = readText(root, 'portal.css');
 assert(css.includes('@media(max-width:600px){.regional-guide'));
 assert(css.includes('html[dir="rtl"] .regional-guide bdi'));
 assert(css.includes('html[data-theme="light"]') && css.includes('html[data-theme="dark"]'));
-console.log(`Passed ${checked} regional pages (89 per language), ${universities} university entries, ${priced} rent datasets, maps, emergency links, search, RTL and mobile styles (${root}).`);
+console.log(`Passed ${checked} regional pages (88 per language) and two redirects, ${universities} university entries, ${priced} rent datasets, maps, emergency links, search, RTL and mobile styles (${root}).`);

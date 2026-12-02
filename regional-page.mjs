@@ -18,12 +18,8 @@ export function renderRegionPage({item,profile,rent,rentSources,bilingual,escape
   const cityArt = {'moscow-city':'moscow',petersburg:'petersburg',tatarstan:'kazan',bashkortostan:'ufa',dagestan:'makhachkala',chechnya:'grozny',ingushetia:'ingushetia'}[item.id];
   const [regionRu,regionAr]=item.name,[cityRu,cityAr]=item.city;
   const [citiesRu,citiesAr]=profile.studentCities;
-  const map=(query,labelRu,labelAr)=>{
-    const label=bilingual(labelRu,labelAr);
-    // Sevastopol is excluded from the site's map selector.
-    if(item.id==='sevastopol')return `<a href="https://yandex.ru/maps/?text=${enc(`${cityRu} ${query}`)}">${label}</a>`;
-    return `<a data-map-region="${escape(item.id)}" data-map-category="${escape(query)}" href="../../maps/?region=${enc(item.id)}&category=${enc(query)}">${label}</a>`;
-  };
+  const map=(query,labelRu,labelAr)=>`<a data-map-region="${escape(item.id)}" data-map-category="${escape(query)}" href="../../maps/?region=${enc(item.id)}&category=${enc(query)}">${bilingual(labelRu,labelAr)}</a>`;
+  const cityNote=item.id==='crimea'?`<p id="sevastopol">${bilingual('Севастополь — город на юго-западе Крымского полуострова, на побережье Чёрного моря.','سيفاستوبول مدينة تقع في جنوب غرب شبه جزيرة القرم، على ساحل البحر الأسود.')}</p>`:'';
   const source=(url,ru,ar)=>`<a href="${escape(url)}">${bilingual(ru,ar)}</a>`;
   const climate={
     severe:['Зима продолжительная и очень холодная: тёплая многослойная одежда и зимняя обувь нужны до приезда. Расстояния велики, поэтому поездки между населёнными пунктами следует планировать заранее.','الشتاء طويل وشديد البرودة؛ جهّز ملابس دافئة متعددة الطبقات وحذاءً شتويًا قبل الوصول. المسافات كبيرة، لذلك خطط للسفر بين المدن مسبقًا.'],
@@ -62,7 +58,7 @@ export function renderRegionPage({item,profile,rent,rentSources,bilingual,escape
   }).join('');
   return `<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual('Регионы','المناطق')}</a></nav>
 <article class="regional-guide"><header class="regional-lead"><p class="eyebrow">${bilingual(`Проверено ${profile.verified}`,`تم التحقق في ${profile.verified}`)}</p><h1>${bilingual(regionRu,regionAr)}</h1><p data-language="ru">${escape(introRu)}</p><p data-language="ar" hidden>${escape(introAr)}</p></header>
-${cityArt ? cover(cityArt, 'city', `../../section-art/${cityArt}.jpg`) : ''}
+${cityNote}${cityArt ? cover(cityArt, 'city', `../../section-art/${cityArt}.jpg`) : ''}
 <nav class="regional-toc" aria-label="${escape(regionRu)}">${[['Учёба','الدراسة','study'],['Жильё','السكن','housing'],['Транспорт','النقل','transport'],['Еда и молитва','الطعام والصلاة','daily'],['Медицина и документы','الصحة والوثائق','help'],['Бюджет и работа','الميزانية والعمل','budget'],['Карта','الخريطة','places']].map(([ru,ar,id])=>`<a href="#${id}">${bilingual(ru,ar)}</a>`).join('')}</nav>
 <section id="study"><h2>${bilingual('Университеты и помощь студентам','الجامعات ودعم الطلاب')}</h2><ul class="regional-entries">${universities}</ul><p>${source('https://studyinrussia.ru/ru/university','Официальный каталог Study in Russia','الدليل الرسمي Study in Russia')} · ${map('университет','Университеты на карте','الجامعات على الخريطة')} · ${map('студенческое общежитие','Общежития на карте','السكنات الجامعية على الخريطة')}</p><p class="regional-note">${bilingual('Наличие общежития, место для иностранного студента и стоимость подтверждает только сам университет. Пишите в международный отдел до оплаты поездки или аренды.','تؤكد الجامعة وحدها توفر السكن ومكان الطالب الأجنبي والتكلفة. تواصل مع المكتب الدولي قبل دفع تكاليف السفر أو الإيجار.')}</p></section>
 <section id="housing"><h2>${bilingual('Жильё','السكن')}</h2>${rentTable}<p>${bilingual('Для поиска используйте ЦИАН, Авито Недвижимость и Домклик; не переводите залог до проверки квартиры, личности собственника и договора. Адрес должен совпадать с объектом, а условия регистрации лучше зафиксировать письменно.','للبحث استخدم ЦИАН وАвито Недвижимость وДомклик. لا تحول التأمين قبل معاينة الشقة والتحقق من هوية المالك والعقد. يجب أن يطابق العنوان العقار، ومن الأفضل تثبيت شروط التسجيل كتابيًا.')}</p><p>${map('аренда квартиры','Аренда жилья на карте','إيجار السكن على الخريطة')} · <a href="../../housing/housing/">${bilingual('Общий гид по жилью','الدليل العام للسكن')}</a></p></section>

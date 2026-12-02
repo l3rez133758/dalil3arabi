@@ -28,7 +28,8 @@ const mapRegion=document.querySelector('#map-region'),mapCategory=document.query
 if(mapFrame){
   const mapCapital=document.querySelector('#map-capital'),mapFallback=document.querySelector('#map-fallback');
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-region');
-  const initialRegion=requestedRegion||saved;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
+  const regionId=requestedRegion||saved;
+  const initialRegion=regionId==='sevastopol'?'crimea':regionId;if(initialRegion&&[...mapRegion.options].some(option=>option.value===initialRegion))mapRegion.value=initialRegion;
   const requestedCategory=new URLSearchParams(location.search).get('category');if(requestedCategory&&[...mapCategory.options].some(option=>option.value===requestedCategory))mapCategory.value=requestedCategory;
   const updateMap=()=>{
     const selected=mapRegion.selectedOptions[0],city=selected.dataset.city,cityAr=selected.dataset.cityAr;
