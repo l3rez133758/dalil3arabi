@@ -1,4 +1,4 @@
-export const mirroredRoutes = ['support/', 'maps/', 'regions/crimea/', 'regions/sevastopol/'];
+export const mirroredRoutes = ['about/', 'support/', 'maps/', 'regions/crimea/', 'regions/sevastopol/'];
 
 const repeatedSections = ['documents', 'education', 'housing', 'mobile', 'transport', 'health', 'culture', 'emergency'];
 const articleAliases = [
