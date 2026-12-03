@@ -133,7 +133,7 @@ function checkUniversityList(study, profile, route, { lang }) {
   }
 }
 
-function checkRent(housing, rent, route, { lang }) {
+function checkRent(housing, budget, rent, route, { lang }) {
   const ar = lang === 'ar';
   const table = housing.match(/<table>[\s\S]*?<tbody>([\s\S]*?)<\/tbody><\/table>/)?.[1];
   if (!rent) {
@@ -146,7 +146,15 @@ function checkRent(housing, rent, route, { lang }) {
   const values = [...table.matchAll(/<tr><td>[\s\S]*?<\/td><td>([^<]+)<\/td><\/tr>/g)].map(([, value]) => value);
   const numberFormat = new Intl.NumberFormat('ru-RU');
   assert.deepEqual(values, Array.from(rent.slice(2, 5), value => value == null ? '—' : numberFormat.format(value)),
-    `${route} mismatched room, studio or apartment rent`);
+    `${route} mismatched room, small apartment or one-room apartment rent`);
+  const localeIndex = ar ? 1 : 0;
+  const { label, sampleMonth } = rentPrices.smallApartment;
+  for (const [sectionName, markup] of [['housing', table], ['budget', budget]]) {
+    const row = [...markup.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+      .find(([, cells]) => cells.includes(`>${escapeHtml(label[localeIndex])}</span>`))?.[1];
+    assert(row?.includes(`>${escapeHtml(sampleMonth[localeIndex])}</span>`), `${route} ${sectionName} missing small apartment label or sample month`);
+    assert(row.includes(`<td>${values[1]}${sectionName === 'budget' ? ' +' : '</td>'}`), `${route} ${sectionName} wrong small apartment figure`);
+  }
   assert(housing.includes('Ориентиры по объявлениям за 2026 год'));
   assert(housing.includes(`>${ar ? 'تقديرات من إعلانات عام' : 'Ориентиры по объявлениям за'} `),
     `${route} missing localized rental notice`);
@@ -202,7 +210,7 @@ for (const region of regions) {
     const toc = html.match(/<nav class="regional-toc"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
     assert.deepEqual([...toc.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id), requiredSections, `${route} contents links`);
     checkUniversityList(parts.study, profile, route, locale);
-    checkRent(parts.housing, rent, route, locale);
+    checkRent(parts.housing, parts.budget, rent, route, locale);
     for (const phone of ['103', '112']) {
       assert(parts.help.includes(`href="tel:${phone}"`), `${route} missing emergency call ${phone}`);
     }

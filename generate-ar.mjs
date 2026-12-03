@@ -41,9 +41,10 @@ export function generateArabicPages(root, urls, siteUrl) {
       (_match, tag, attributes) => `<${tag}${attributes.replace(/\s+hidden\b/g, '')}>`);
     html = html.replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, value) => {
       if (/^(?:https?:|mailto:|tel:|data:|#)/.test(value)) return _match;
-      const resolved = new URL(value, `https://local.invalid/${route}`).pathname.slice(1);
+      const target = new URL(value, `https://local.invalid/${route}`);
+      const resolved = target.pathname.slice(1);
       const prefix = attribute === 'href' && !resolved.startsWith('ar/') && !/\.(?:css|svg|png|jpe?g|webp|txt|js)$/i.test(resolved) ? '/ar/' : '/';
-      return `${attribute}="${prefix}${resolved}${value.includes('?') ? '?' + value.split('?')[1] : ''}"`;
+      return `${attribute}="${prefix}${resolved}${target.search}${target.hash}"`;
     });
     html = html.replace(/alt="[^"]*" data-alt-ar="([^"]*)"/g, 'alt="$1"');
     const title = html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1]?.replace(/<[^>]+>/g, '') || 'دليل الطلاب في روسيا';

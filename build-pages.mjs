@@ -10,8 +10,9 @@ import { generateArabicPages } from './generate-ar.mjs';
 import { faqExtra, faqProject } from './faq-extra.mjs';
 import { phraseGroups } from './phrasebook.mjs';
 import { articleReviews, standaloneArticleSummaries } from './article-review.mjs';
+import { distMirror, legacyArticlePage, legacyArticleRoutes, mirroredRoutes } from './portal-compat.mjs';
 
-const root = process.env.PORTAL_OUTPUT_ROOT ? path.resolve(process.env.PORTAL_OUTPUT_ROOT) : fs.existsSync(path.resolve('dist','content.js')) ? path.resolve('dist') : process.cwd();
+const root = path.resolve(process.env.PORTAL_OUTPUT_ROOT || '.');
 const assetVersion=createHash('sha256').update(fs.readFileSync(path.join(root,'portal.css'))).update(fs.readFileSync(path.join(root,'portal.js'))).digest('hex').slice(0,12);
 const context = vm.createContext({ window: {} });
 for (const file of ['content.js', 'arrival-housing.js', 'arabic-copy.js', 'mosques.js', 'regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js']) {
@@ -26,6 +27,7 @@ const regions = context.window.guideRegions.filter(item => item.id !== 'sevastop
   return rank(a.id)-rank(b.id);
 });
 const visaCountries = context.window.guideVisaCountries;
+const visaTerms = context.window.guideVisaTerms;
 const rentPrices = context.window.guideRentPrices;
 const regionalProfiles = context.window.guideRegionalProfiles;
 const SITE_URL = 'https://dalilrussia.com';
@@ -98,7 +100,7 @@ const groupOf = id => groups.find(group => group.ids.includes(id));
 const linkOf = id => {
   const group = groupOf(id);
   if (!group) throw new Error(`No category for ${id}`);
-  return group.ids.length === 1 && !Object.hasOwn(standaloneArticleSummaries,id)
+  return id === group.slug || (group.ids.length === 1 && !Object.hasOwn(standaloneArticleSummaries,id))
     ? `${group.slug}/`
     : `${group.slug}/${id}/`;
 };
@@ -167,13 +169,12 @@ function write(route, html) {
   });
   fs.writeFileSync(path.join(directory, 'index.html'), withImageSizes);
 }
-function articleOnCategory(group,id) {
+function articleOnCategory(group,id,html) {
   const overview=standaloneArticleSummaries[id];
-  if (overview) {
+  if (overview && linkOf(id) !== `${group.slug}/`) {
     const topic=topics.find(item=>item.id===id);
     return `<section class="portal-topic portal-article" id="${escape(id)}"><h2>${bilingual(topic.ru[0],topic.ar[0])}</h2><p>${bilingual(...overview)}</p><p><a href="${id}/">${bilingual('Читать инструкцию','اقرأ الدليل')}</a></p></section>`;
   }
-  const html=fs.readFileSync(path.join(root,group.slug,id,'index.html'),'utf8');
   const article=html.match(/<article class="portal-article">([\s\S]*?)<\/article>/)?.[1];
   if (!article) throw new Error(`Article markup missing: ${id}`);
   const withSectionTitle=article.replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, '<h2$1>$2</h2>');
@@ -200,10 +201,11 @@ const articleNotices={
   housing:['Цены в объявлениях и таблицах — ориентиры, а не предложение аренды или гарантия стоимости. До оплаты проверьте собственника, документы на жильё и условия письменного договора.','الأسعار في الإعلانات والجداول تقديرية وليست عرضًا للإيجار أو ضمانًا للسعر. تحقّق من المالك ووثائق السكن وشروط العقد المكتوب قبل الدفع.']
 };
 for (const group of groups) {
+  const categoryArticles = [];
   for (const id of group.ids) {
     const topic = topics.find(item => item.id === id);
-    const visaTable = id === 'visa' ? `<h2>${bilingual('Условия краткого въезда по гражданству','شروط الزيارة القصيرة بحسب الجنسية')}</h2><p>${bilingual('Для учёбы порядок въезда и визу уточняйте отдельно в консульстве и вузе.','للإقامة من أجل الدراسة تحقّق من إجراءات الدخول والتأشيرة لدى القنصلية والجامعة.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Страна','الدولة')}</th><th>${bilingual('Краткий въезд','الزيارة القصيرة')}</th></tr></thead><tbody>${visaCountries.map(([ru,ar,status,flag]) => `<tr><td><img class="country-flag" src="../../flags/${flag}.svg" alt=""> ${bilingual(ru,ar)}</td><td>${bilingual(({regular:'Обычная виза',electronic:'Уточните право на электронную визу',free30:'Без визы до 30 дней при условиях соглашения',free90:'Без визы до 90 дней при условиях соглашения',oman:'Без визы до 30 дней за поездку при условиях соглашения',palestine:'Уточните тип проездного документа и визу'}[status]||'Уточните условия в консульстве'),({regular:'تأشيرة عادية',electronic:'تحقّق من أهلية التأشيرة الإلكترونية',free30:'دون تأشيرة حتى 30 يومًا وفق شروط الاتفاق',free90:'دون تأشيرة حتى 90 يومًا وفق شروط الاتفاق',oman:'دون تأشيرة حتى 30 يومًا للزيارة وفق الشروط',palestine:'تحقّق من وثيقة السفر والتأشيرة'}[status]||'تحقّق من الشروط لدى القنصلية'))}</td></tr>`).join('')}</tbody></table></div>` : '';
-    const rentTable = id === 'housing' ? `<h2>${bilingual('Ориентиры аренды по городам','أسعار تقريبية للإيجار حسب المدينة')}</h2><p>${bilingual('Средние ставки из объявлений за разные месяцы 2026 года; фактическая цена зависит от района, состояния и условий договора.','متوسطات إعلانات من أشهر مختلفة في 2026؛ يختلف السعر الفعلي بحسب الحي والحالة وشروط العقد.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Город','المدينة')}</th><th>${bilingual('Комната, ₽/мес.','غرفة، روبل/شهر')}</th><th>${bilingual('Студия, ₽/мес.','استوديو، روبل/شهر')}</th><th>${bilingual('1-комн., ₽/мес.','شقة بغرفة، روبل/شهر')}</th></tr></thead><tbody>${rentPrices.cities.map(([ru,ar,room,studio,one]) => `<tr><td>${bilingual(ru,ar)}</td><td>${room??'—'}</td><td>${studio??'—'}</td><td>${one??'—'}</td></tr>`).join('')}</tbody></table></div><p>${rentPrices.sources.map((url,i)=>`<a href="${escape(url)}">${bilingual('Источник','المصدر')} ${i+1}</a>`).join(' · ')}</p>` : '';
+    const visaTable = id === 'visa' ? `<h2>${bilingual('Условия краткого въезда по гражданству','شروط الزيارة القصيرة بحسب الجنسية')}</h2><p>${bilingual('В таблице приведены условия для обычных паспортов. При повторном въезде учитывайте дни предыдущих безвизовых поездок в пределах указанного периода. Выезд не обнуляет суммарный лимит. Для учёбы уточните порядок въезда и визу в консульстве и вузе.','يوضّح الجدول الشروط لحاملي جوازات السفر العادية. عند تكرار الدخول، احسب أيام الزيارات السابقة دون تأشيرة ضمن الفترة المحدّدة. مغادرة روسيا لا تعيد احتساب الحدّ الإجمالي من الصفر. للدراسة، تحقّق من إجراءات الدخول والتأشيرة لدى القنصلية والجامعة.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Страна','الدولة')}</th><th>${bilingual('Краткий въезд','الزيارة القصيرة')}</th></tr></thead><tbody>${visaCountries.map(([ru,ar,status,flag]) => `<tr><td><img class="country-flag" src="../../flags/${flag}.svg" alt=""> ${bilingual(ru,ar)}</td><td>${bilingual(...visaTerms[status])}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const rentTable = id === 'housing' ? `<h2>${bilingual('Ориентиры аренды по городам','أسعار تقريبية للإيجار حسب المدينة')}</h2><p>${bilingual('Средние ставки из объявлений за разные месяцы 2026 года. В выборку квартир до 32 м² входят студии и небольшие однокомнатные квартиры. Фактическая цена зависит от района, состояния и условий договора.','هذه متوسطات الإيجار في إعلانات منشورة في أشهر مختلفة من 2026. تشمل عينة الشقق حتى 32 م² الاستوديوهات والشقق الصغيرة ذات الغرفة الواحدة. يختلف السعر الفعلي بحسب الحي والحالة وشروط العقد.')}</p><div class="table-wrap"><table><thead><tr><th>${bilingual('Город','المدينة')}</th><th>${bilingual('Комната, ₽/мес.','غرفة، روبل/شهر')}</th><th>${bilingual(`${rentPrices.smallApartment.label[0]}, ₽/мес.`,`${rentPrices.smallApartment.label[1]}، روبل/شهر`)}<br><small>${bilingual(...rentPrices.smallApartment.sampleMonth)}</small></th><th>${bilingual('1-комн., ₽/мес.','شقة بغرفة، روبل/شهر')}</th></tr></thead><tbody>${rentPrices.cities.map(([ru,ar,room,smallApartment,one]) => `<tr><td>${bilingual(ru,ar)}</td><td>${room??'—'}</td><td>${smallApartment??'—'}</td><td>${one??'—'}</td></tr>`).join('')}</tbody></table></div><p>${rentPrices.sources.map((url,i)=>`<a href="${escape(url)}">${bilingual('Источник','المصدر')} ${i+1}</a>`).join(' · ')}</p>` : '';
     const mapLink = articleMapCategories[id] ? `<nav class="article-maps" aria-label="${escape(group.title[0])}"><h2>${bilingual('Полезные места на карте','أماكن مفيدة على الخريطة')}</h2>${articleMapCategories[id].map(([ru,ar,query])=>`<a data-map-category="${escape(query)}" href="../../maps/?category=${encodeURIComponent(query)}">${bilingual(ru,ar)}</a>`).join('')}</nav>` : '';
     const serviceCards = id === 'delivery' ? Object.entries(foodServices).map(([kind,items])=>`<h2>${bilingual(kind==='groceries'?'Продукты и супермаркеты':'Готовая еда',kind==='groceries'?'البقالة والسوبرماركت':'الوجبات الجاهزة')}</h2><div class="portal-grid service-grid">${items.map(([name,url])=>`<a class="portal-card service-card" href="${escape(url)}" target="_blank" rel="noopener noreferrer"><strong>${escape(name)}</strong><small>${bilingual(kind==='groceries'?'Продукты и магазины':'Рестораны и блюда',kind==='groceries'?'منتجات ومتاجر':'مطاعم ووجبات')}</small><span>${bilingual('Официальный сайт','الموقع الرسمي')}</span></a>`).join('')}</div>`).join('')+`<p>${bilingual('Доступность, ассортимент, оплата и условия доставки зависят от города, адреса и времени. Проверьте их на официальном сайте перед заказом.','يختلف التوفر والتشكيلة والدفع وشروط التوصيل بحسب المدينة والعنوان والوقت. راجع الموقع الرسمي قبل الطلب.')}</p>` : '';
     const emergencyBlock = id === 'emergency' ? `<div class="emergency-callout"><a href="tel:112">${bilingual('Позвонить 112','اتصل على 112')}</a><p>${bilingual('Сообщите, что произошло, точный адрес и есть ли пострадавшие. Отвечайте на вопросы диспетчера и завершайте звонок только после его указания.','اذكر ما حدث والعنوان الدقيق وما إذا كان هناك مصابون. أجب عن أسئلة الموظف ولا تُنهِ المكالمة قبل أن يخبرك بذلك.')}</p><div class="emergency-numbers"><a href="tel:101">101 — ${bilingual('пожарные','الإطفاء')}</a><a href="tel:102">102 — ${bilingual('полиция','الشرطة')}</a><a href="tel:103">103 — ${bilingual('скорая помощь','الإسعاف')}</a><a href="tel:104">104 — ${bilingual('газовая служба','طوارئ الغاز')}</a></div><p>${bilingual('Фразы для звонка: «Мне нужна помощь»; «Адрес: …»; «Есть пострадавшие».','عبارات للمكالمة: «Мне нужна помощь» أي أحتاج إلى مساعدة؛ «Адрес: …» أي العنوان؛ «Есть пострадавшие» أي يوجد مصابون.')}</p><p><a href="https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/kak-pravilno-vyzvat-skoruyu_5">${bilingual('Рекомендации МЧС России','إرشادات وزارة الطوارئ الروسية')}</a></p></div>` : '';
@@ -220,10 +222,14 @@ ${reviewSection(id)}
 ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.action[2])}">${bilingual(topic.action[0],topic.action[1])}</a>` : ''}
 <nav class="related"><p>${bilingual('По теме','مواد ذات صلة')}</p>${related.map(found=>`<a href="../../${linkOf(found.id)}">${bilingual(found.ru[0],found.ar[0])}</a>`).join('')}</nav>
 <p class="article-support"><a href="../../support/">${bilingual('Не нашли ответ на свой вопрос? Мы всегда готовы помочь.','لم تجد إجابة عن سؤالك؟ نحن دائمًا على استعداد لمساعدتك.')}</a></p></article>`;
-    write(`${group.slug}/${id}`, page({ title: topic.ru[0], description: summary(topic.ru[1]), depth: 2, pagePath: linkOf(id), content: article }));
+    const articlePath=linkOf(id);
+    if (articlePath !== `${group.slug}/`) {
+      write(articlePath, page({ title: topic.ru[0], description: summary(topic.ru[1]), depth: 2, pagePath: articlePath, content: article }));
+    }
+    categoryArticles.push(articleOnCategory(group,id,article));
   }
   const contents=group.ids.length>1?`<nav class="topic-jumps" aria-label="${escape(group.title[0])}">${group.ids.map(id=>{const topic=topics.find(item=>item.id===id);return `<a href="#${escape(id)}">${bilingual(topic.ru[0],topic.ar[0])}</a>`}).join('')}</nav>`:'';
-  const category=`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><div class="category-intro"><h1 data-ru="${escape(group.title[0])}" data-ar="${escape(group.title[1])}">${escape(group.title[0])}</h1>${cover(group.slug, 'topic', `../section-art/${group.slug}.jpg`)}</div>${contents}${group.ids.map(id=>articleOnCategory(group,id)).join('')}`;
+  const category=`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><div class="category-intro"><h1 data-ru="${escape(group.title[0])}" data-ar="${escape(group.title[1])}">${escape(group.title[0])}</h1>${cover(group.slug, 'topic', `../section-art/${group.slug}.jpg`)}</div>${contents}${categoryArticles.join('')}`;
   write(group.slug, page({ title: group.title[0], description: `${group.title[0]} для арабоязычных студентов в России. Практические инструкции и проверяемые справочные ссылки.`, depth: 1, pagePath: `${group.slug}/`, content: category }));
 }
 const homeTopicGroups = [
@@ -237,7 +243,8 @@ const homeTopicRow = slug => {
   if (slug === 'phrases') return `<li><a class="home-topic-link" href="phrases/">${topicIcon('phrases')}<span>${bilingual('Базовые фразы на русском','عبارات روسية أساسية')}</span></a></li>`;
   const group = groups.find(item => item.slug === slug);
   if (!group) throw new Error(`Unknown homepage topic: ${slug}`);
-  return `<li><a class="home-topic-link" href="${group.slug}/">${topicIcon(group.slug)}<span>${bilingual(...group.title)}</span></a></li>`;
+  const destination = group.ids.length === 1 ? linkOf(group.ids[0]) : `${group.slug}/`;
+  return `<li><a class="home-topic-link" href="${destination}">${topicIcon(group.slug)}<span>${bilingual(...group.title)}</span></a></li>`;
 };
 const homeCards = homeTopicGroups.map(({ title, icon, slugs }, index) => `<details class="home-topic-category" name="home-topic-group"><summary class="home-topic-heading">${categoryIcon(icon)}<h3 id="home-topic-category-${index + 1}">${bilingual(...title)}</h3><svg class="home-topic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="home-topic-links" aria-labelledby="home-topic-category-${index + 1}">${slugs.map(homeTopicRow).join('')}</ul></details>`).join('');
 const featuredRegionNames = {
@@ -258,7 +265,7 @@ write('support',page({title:'Поддержка',description:'Свяжитесь
 write('about',page({title:'О проекте',description:'Россия рядом — справочник для арабоязычных студентов по всей России',depth:1,pagePath:'about/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><article class="portal-article"><h1>${bilingual('О проекте','عن المشروع')}</h1><p data-language="ru">«Россия рядом» — двуязычный информационный справочник для арабоязычных студентов по всей России. Он помогает найти отправную точку по вопросам въезда, документов, учёбы, жилья, работы, здоровья и повседневной жизни. Сведения по регионам дополняют общие инструкции. Проект также известен как Dalil Russia.</p><p data-language="ar" hidden>«روسيا معك» دليل معلوماتي ثنائي اللغة للطلاب الناطقين بالعربية في جميع أنحاء روسيا. يساعدك على البدء في مسائل الدخول والوثائق والدراسة والسكن والعمل والصحة والحياة اليومية. وتُكمّل المعلومات المحلية الإرشادات العامة. ويُعرف المشروع أيضًا باسم Dalil Russia.</p><p>${bilingual('Этот сайт на безвозмездной основе создали студенты Президентской академии (РАНХиГС), чтобы помочь друзьям из арабского мира подготовиться к учёбе и освоиться в России.','أنشأ طلاب الأكاديمية الرئاسية الروسية للاقتصاد الوطني والإدارة العامة هذا الموقع من دون مقابل لمساعدة أصدقائنا من العالم العربي على الاستعداد للدراسة والتأقلم مع الحياة في روسيا.')}</p><p data-language="ru">Мы стремимся опираться на официальные и проверяемые источники. Правила и условия могут меняться; перед важным решением проверьте актуальную информацию в соответствующем учреждении.</p><p data-language="ru">Сайт не является государственным сервисом, не оформляет документы и не заменяет индивидуальную юридическую, медицинскую или финансовую консультацию.</p><p data-language="ar" hidden>نسعى إلى الاستناد إلى مصادر رسمية قابلة للتحقق. قد تتغير القواعد والشروط؛ تحقّق من المعلومات الحالية لدى الجهة المختصة قبل اتخاذ قرار مهم.</p><p data-language="ar" hidden>هذا الموقع ليس خدمة حكومية، ولا يصدر الوثائق، ولا يغني عن استشارة قانونية أو طبية أو مالية تتعلق بحالتك.</p><p><a href="../support/">${bilingual('Связаться с проектом','تواصل معنا')}</a></p></article>`}));
 
 const faq = context.window.guideContent.faq;
-const originalFaqLinks=['documents/','health/health/','housing/','regions/'];
+const originalFaqLinks=['documents/','health/','housing/','regions/'];
 const renderFaq=(item)=>`<details><summary>${bilingual(item.ru[0],item.ar[0])}</summary><div class="faq-answer"><p data-language="ru">${escape(item.ru[1])}</p><p data-language="ar" hidden>${escape(item.ar[1])}</p>${item.email?'<p><a href="mailto:info@dalilrussia.com" dir="ltr">info@dalilrussia.com</a></p>':''}<p class="faq-answer-link"><a href="../${item.link}">${bilingual('Подробнее','المزيد من التفاصيل')}</a></p></div></details>`;
 const originalFaq=faq.ru.map((ru,i)=>({ru,ar:faq.ar[i],link:originalFaqLinks[i]}));
 const faqRows=`<h2>${bilingual('Первые вопросы','الأسئلة الأولى')}</h2>${originalFaq.map(renderFaq).join('')}<h2>${bilingual('Повседневная жизнь','الحياة اليومية')}</h2>${faqExtra.map(renderFaq).join('')}<h2>${bilingual('О проекте и поддержке','عن المشروع والدعم')}</h2>${faqProject.map(renderFaq).join('')}`;
@@ -273,7 +280,7 @@ const rentFor=item=>rentPrices.cities.find(row=>row[0]===item.city?.[0]||row[0]=
 for(const item of regions){
   const profile=regionalProfiles[item.id];
   if(!profile)throw new Error(`Missing regional profile: ${item.id}`);
-  const content=renderRegionPage({item,profile,rent:rentFor(item),rentSources:rentPrices.sources,bilingual,escape});
+  const content=renderRegionPage({item,profile,rent:rentFor(item),rentSources:rentPrices.sources,smallApartment:rentPrices.smallApartment,bilingual,escape});
   write(`regions/${item.id}`,page({title:`${item.name[0]} — учёба и жизнь`,description:`${item.name[0]}: университеты, жильё, транспорт, медицина и местные справочные ресурсы для студентов.`,depth:2,pagePath:`regions/${item.id}/`,content}));
 }
 
@@ -288,7 +295,14 @@ write('search',page({title:'Поиск',description:'Поиск по справ�
 const mapCategories=[['Халяльные рестораны','مطاعم حلال','халяльный ресторан'],['Халяльные магазины','متاجر حلال','халяльный магазин'],['Арабские продукты','منتجات عربية','арабские продукты'],['Супермаркеты','سوبرماركت','супермаркет'],['Студенческие столовые','مطاعم الطلاب','студенческая столовая'],['Мечети','المساجد','мечеть'],['Молитвенные комнаты','غرف الصلاة','молитвенная комната'],['Аптеки','الصيدليات','аптека'],['Больницы','المستشفيات','больница'],['Поликлиники','العيادات العامة','поликлиника'],['Банки и банкоматы','البنوك والصرافات','банк банкомат'],currencyExchangeMapCategory,['Университеты','الجامعات','университет'],['Студенческие общежития','السكنات الجامعية','студенческое общежитие'],['Аренда жилья','إيجار السكن','аренда квартиры'],['Остановки транспорта','محطات النقل','остановка общественного транспорта'],['Такси','سيارات الأجرة','такси'],['Прокат велосипедов и самокатов','تأجير الدراجات والسكوترات','прокат велосипедов самокатов'],['Библиотеки','المكتبات','библиотека'],['Парки','الحدائق','парк'],['Музеи','المتاحف','музей'],['Молодёжные центры','مراكز الشباب','молодежный центр'],['Миграционные подразделения МВД','إدارات الهجرة','отдел по вопросам миграции МВД'],['МФЦ «Мои документы»','مراكز الخدمات МФЦ','МФЦ мои документы']];
 write('maps',page({title:'Поиск мест на карте',description:'Интерактивная карта полезных мест по регионам России',depth:1,pagePath:'maps/',content:renderMapPage({bilingual,escape,regions,mapCategories})}));
 const urls=[...new Set(['',...groups.map(g=>`${g.slug}/`),...topics.map(t=>linkOf(t.id)),'regions/',...regions.map(r=>`regions/${r.id}/`),'faq/','phrases/','support/','maps/','about/'])];
-generateArabicPages(root, [...new Set([...urls,'search/',...topics.map(topic=>`${groupOf(topic.id).slug}/${topic.id}/`)])], SITE_URL);
+generateArabicPages(root, [...urls,'search/'], SITE_URL);
+for (const [route,target] of legacyArticleRoutes) {
+  write(route,legacyArticlePage(target,SITE_URL));
+}
+for (const route of mirroredRoutes) {
+  const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+  write(`dist/${route}`,distMirror(source,route,SITE_URL));
+}
 for(const [prefix, lang, dir, label] of [['', 'ru', 'ltr', 'Крым'], ['ar/', 'ar', 'rtl', 'القرم']]){
   const crimea=`/${prefix}regions/crimea/`;
   const destination=`${crimea}#sevastopol`;

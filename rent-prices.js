@@ -4,6 +4,10 @@ window.guideRentPrices = {
     "https://www.mirkvartir.ru/journal/analytics/2026/05/28/semnye-malogabaritki/",
     "https://www.mirkvartir.ru/journal/analytics/2026/11/11/arenda-v-oktyabre-padenie-stoimosti/"
   ],
+  "smallApartment": {
+    "label": ["Квартира до 32 м²", "شقة حتى 32 م²"],
+    "sampleMonth": ["май 2026 года", "أيار 2026"]
+  },
   "cities": [
     [
       "Москва",
