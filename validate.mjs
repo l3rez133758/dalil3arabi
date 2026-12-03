@@ -46,8 +46,7 @@ for(const file of files){
   if(legacyArticleRoutes.has(`${route}/`))continue;
   if(/^(?:ar\/)?regions\/sevastopol$/.test(route)){
     const crimea=`/${route.startsWith('ar/')?'ar/':''}regions/crimea/`;
-    const target=`${crimea}#sevastopol`;
-    if(listed.has(`${route}/`)||canonical!==`https://dalilrussia.com${crimea}`||!html.includes('content="noindex,follow"')||!html.includes(`http-equiv="refresh" content="0;url=${target}"`)||!html.includes(`href="${target}"`)||!fs.existsSync(path.join(root,crimea,'index.html')))errors.push(`${file}: invalid redirect to Crimea`);
+    if(listed.has(`${route}/`)||canonical!==`https://dalilrussia.com${crimea}`||!html.includes('content="noindex,follow"')||!html.includes(`http-equiv="refresh" content="0;url=${crimea}"`)||!html.includes(`href="${crimea}"`)||!fs.existsSync(path.join(root,crimea,'index.html')))errors.push(`${file}: invalid redirect to Crimea`);
     continue;
   }
   if(!listed.has(route===''?'':`${route}/`)&&!/<meta name="robots" content="noindex,follow">/.test(html)&&canonical===`https://dalilrussia.com/${route?`${route}/`:''}`)errors.push(`${file}: not listed in sitemap`);

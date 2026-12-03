@@ -32,10 +32,9 @@ assert(!index.some(item => item.url.startsWith('ar/')), 'The shared index must u
 
 const sitemap = readText(root, 'sitemap.xml');
 for (const locale of locales) {
-  const { prefix, lang } = locale;
+  const { prefix } = locale;
   const legacy = `${prefix}regions/sevastopol/`;
   const crimea = `${prefix}regions/crimea/`;
-  const target = `${crimea}#sevastopol`;
   const home = readPage(root, prefix);
   const catalog = readPage(root, `${prefix}regions/`);
   const redirect = readPage(root, legacy);
@@ -45,11 +44,10 @@ for (const locale of locales) {
   assertLanguage(redirect, legacy, locale);
   assertInternalLinks(root, redirect, legacy);
   assert(redirect.includes('content="noindex,follow"'));
-  assert(redirect.includes(`content="0;url=${target}"`));
-  assert(redirect.includes(`href="${target}"`));
+  assert(redirect.includes(`content="0;url=${crimea}"`));
+  assert(redirect.includes(`href="${crimea}"`));
   const guide = readPage(root, crimea);
-  const note = guide.match(/<p id="sevastopol">[\s\S]*?<\/p>/)?.[0];
-  assert(note?.includes(lang === 'ar' ? '>سيفاستوبول مدينة' : '>Севастополь — город'), `${crimea} missing localized city note`);
+  assert.doesNotMatch(guide, /id="sevastopol"|Севастополь — город на юго-западе|سيفاستوبول مدينة تقع في جنوب غرب/u, `${crimea} must omit the separate city note`);
 }
 
 function selectOptions(html, id) {

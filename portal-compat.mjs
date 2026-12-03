@@ -1,4 +1,4 @@
-export const mirroredRoutes = ['support/', 'maps/'];
+export const mirroredRoutes = ['support/', 'maps/', 'regions/crimea/', 'regions/sevastopol/'];
 
 const repeatedSections = ['documents', 'education', 'housing', 'mobile', 'transport', 'health', 'culture', 'emergency'];
 const articleAliases = [
@@ -20,9 +20,12 @@ export function legacyArticlePage(target, siteUrl) {
 }
 
 export function distMirror(page, route, siteUrl) {
-  return page.replace(/\b(href|src)="([^"]+)"/g, (original, attribute, value) => {
+  const mirror = page.replace(/\b(href|src)="([^"]+)"/g, (original, attribute, value) => {
     if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(value)) return original;
     const url = new URL(value, `${siteUrl}/${route}`);
     return `${attribute}="${url.pathname}${url.search}${url.hash}"`;
-  }).replace('<link rel="canonical"', '<meta name="robots" content="noindex,follow"><link rel="canonical"');
+  });
+  return mirror.includes('<meta name="robots" content="noindex,follow">')
+    ? mirror
+    : mirror.replace('<link rel="canonical"', '<meta name="robots" content="noindex,follow"><link rel="canonical"');
 }

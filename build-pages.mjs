@@ -299,14 +299,13 @@ generateArabicPages(root, [...urls,'search/'], SITE_URL);
 for (const [route,target] of legacyArticleRoutes) {
   write(route,legacyArticlePage(target,SITE_URL));
 }
+for(const [prefix, lang, dir, label] of [['', 'ru', 'ltr', 'Крым'], ['ar/', 'ar', 'rtl', 'القرم']]){
+  const crimea=`/${prefix}regions/crimea/`;
+  write(`${prefix}regions/sevastopol`, `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><link rel="canonical" href="${SITE_URL}${crimea}"><meta http-equiv="refresh" content="0;url=${crimea}"><title>${label} · Dalil Russia</title></head><body><main><h1>${label}</h1><a href="${crimea}">${label}</a></main></body></html>`);
+}
 for (const route of mirroredRoutes) {
   const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
   write(`dist/${route}`,distMirror(source,route,SITE_URL));
-}
-for(const [prefix, lang, dir, label] of [['', 'ru', 'ltr', 'Крым'], ['ar/', 'ar', 'rtl', 'القرم']]){
-  const crimea=`/${prefix}regions/crimea/`;
-  const destination=`${crimea}#sevastopol`;
-  write(`${prefix}regions/sevastopol`, `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><link rel="canonical" href="${SITE_URL}${crimea}"><meta http-equiv="refresh" content="0;url=${destination}"><title>${label} · Dalil Russia</title></head><body><main><h1>${label}</h1><a href="${destination}">${label}</a></main></body></html>`);
 }
 fs.writeFileSync(path.join(root,'404.html'),`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Страница не найдена · Россия рядом</title><link rel="stylesheet" href="/portal.css"></head><body><main class="wrap portal-main"><h1>Страница не найдена</h1><p lang="ar" dir="rtl">لم يُعثر على الصفحة</p><p><a href="/">Главная</a> · <a href="/ar/" lang="ar" dir="rtl">الرئيسية</a></p></main></body></html>`);
 const sitemapEntry=(route,ru,ar)=>`<url><loc>${SITE_URL}/${route}</loc><xhtml:link rel="alternate" hreflang="ru" href="${SITE_URL}/${ru}"/><xhtml:link rel="alternate" hreflang="ar" href="${SITE_URL}/${ar}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}/${ru}"/></url>`;
