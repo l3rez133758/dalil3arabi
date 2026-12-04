@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { distMirror, legacyArticlePage, legacyArticleRoutes, mirroredRoutes } from './portal-compat.mjs';
+import { createHash } from 'node:crypto';
+import { legacyArticlePage, legacyArticleRoutes, validateLegacyDist } from './portal-compat.mjs';
 
 const root=path.resolve(process.env.PORTAL_OUTPUT_ROOT || '.');
 const siteUrl='https://dalilrussia.com';
@@ -31,13 +32,7 @@ for(const [route,target] of legacyArticleRoutes){
     errors.push(`/${route}: invalid compatibility redirect to ${target}`);
   }
 }
-for(const route of mirroredRoutes){
-  const file=path.join(root,'dist',route,'index.html');
-  const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
-  if(listed.has(`dist/${route}`)||!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==distMirror(source,route,siteUrl)){
-    errors.push(`dist/${route}index.html is out of sync. Run node build-pages.mjs.`);
-  }
-}
+errors.push(...validateLegacyDist(root,listed,siteUrl));
 for(const file of files){
   if(['connecting-worlds.html','404.html'].includes(path.basename(file))||/^yandex_[a-f0-9]+\.html$/.test(path.basename(file)))continue;
   const html=fs.readFileSync(file,'utf8');
@@ -80,7 +75,13 @@ for(const file of files){
     if(/\bhref="https?:\/\//i.test(attributes)&&!/\bhref="https:\/\/dalilrussia\.com\//.test(attributes)&&!/\btarget="_blank"/.test(attributes))errors.push(`${file}: external link does not open a new tab`);
   }
 }
-const index=JSON.parse(fs.readFileSync(path.join(root,'search-index.json'),'utf8'));
+const indexBytes=fs.readFileSync(path.join(root,'search-index.json'));
+const index=JSON.parse(indexBytes.toString('utf8'));
+const indexUrl=`/search-index.json?v=${createHash('sha256').update(indexBytes).digest('hex').slice(0,12)}`;
+for(const route of ['', 'ar/', 'search/', 'ar/search/']){
+  const form=fs.readFileSync(path.join(root,route,'index.html'),'utf8').match(/<form\b[^>]*\bid="portal-search"[^>]*>/)?.[0];
+  if(!form?.includes(`data-search-index-url="${indexUrl}"`))errors.push(`/${route}: search index version does not match the generated JSON`);
+}
 for(const item of index){if(!fs.existsSync(path.join(root,item.url,'index.html')))errors.push(`Search target missing: ${item.url}`);if(legacyArticleRoutes.has(item.url))errors.push(`Search target points to article alias: ${item.url}`);if(!item.titleAr||!item.descriptionAr)errors.push(`Arabic text missing: ${item.url}`)}
 for(const category of [...new Set(index.map(item=>item.url.split('/')[0]))].filter(category=>!['regions','faq','phrases'].includes(category))){
   const html=fs.readFileSync(path.join(root,category,'index.html'),'utf8');

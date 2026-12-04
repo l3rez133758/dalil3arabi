@@ -1,5 +1,7 @@
 // Adapt the supplied animation; retain its shaders, timeline, stars and morph.
 import fs from 'node:fs';
+import path from 'node:path';
+const root=path.resolve(process.env.PORTAL_OUTPUT_ROOT || '.');
 const source=fs.readFileSync(process.argv[2],'utf8');
 let html=source.replace(/<div class="site" id="site">[\s\S]*?<\/footer><\/div>/,'');
 html=html.replace('Пропустить ↗','Пропустить / <span lang="ar" dir="rtl">تخطّي</span>');
@@ -21,6 +23,6 @@ html=html.replace("init();if(!gl||intro.classList.contains('no-gl'))initCPU();re
 function launch(){waiting=false;document.querySelector('.motion-choice')?.remove();init();if(!gl||intro.classList.contains('no-gl'))initCPU();resize();const since=performance.now();function waitAssets(){if(!ready&&!cpuReady||!flags.every(flag=>flag.complete)){if(performance.now()-since>4000){playing=true;finish();return}requestAnimationFrame(waitAssets);return}parent.postMessage({type:'connecting-worlds-playing'},location.origin);play()}waitAssets()}
 if(REDUCED.matches){const choice=document.createElement('div');choice.className='motion-choice';choice.innerHTML='<p>Включено уменьшение движения<br><span lang="ar" dir="rtl">تم تفعيل تقليل الحركة</span></p><button type="button">Смотреть анимацию / تشغيل الحركة</button>';intro.append(choice);choice.querySelector('button').onclick=launch;intro.classList.add('active');intro.setAttribute('aria-hidden','false');parent.postMessage({type:'connecting-worlds-choice'},location.origin)}else launch();
 parent.postMessage({type:'connecting-worlds-ready'},location.origin);$('skip').focus();`);
-fs.writeFileSync('dist/connecting-worlds.html',html);
-let league=fs.readFileSync('dist/arab-league.svg','utf8').replace('height="600" width="900"','height="600" width="1200"');
-fs.writeFileSync('dist/intro-league.svg',league);
+const league=fs.readFileSync(path.join(root,'arab-league.svg'),'utf8').replace('height="600" width="900"','height="600" width="1200"');
+fs.writeFileSync(path.join(root,'connecting-worlds.html'),html);
+fs.writeFileSync(path.join(root,'intro-league.svg'),league);

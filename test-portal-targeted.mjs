@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -12,7 +13,8 @@ const buildData = ['portal.css', 'portal.js', 'content.js', 'arrival-housing.js'
   'mosques.js', 'regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js',
   'settlements.json'];
 const generators = ['build-pages.mjs', 'generate-ar.mjs', 'artwork.mjs', 'map-page.mjs',
-  'regional-page.mjs', 'portal-extra.mjs', 'faq-extra.mjs', 'phrasebook.mjs', 'article-review.mjs', 'portal-compat.mjs'];
+  'regional-page.mjs', 'portal-extra.mjs', 'faq-extra.mjs', 'phrasebook.mjs', 'article-review.mjs',
+  'portal-compat.mjs', 'dist-legacy-paths.json', 'site-release.mjs'];
 export const locales = [
   { lang: 'ru', dir: 'ltr', prefix: '/' },
   { lang: 'ar', dir: 'rtl', prefix: '/ar/' }
@@ -142,6 +144,11 @@ const cases = [
   ['أريد بطاقة بنكية','finance/money/'],['وين المسجد','culture/mosques/'],
   ['بدي أروح للدكتور','health/'],['عايز شغل','career/']
 ];
+const regionCases = [
+  ['Орёл', 'oryol'], ['Орел', 'oryol'], ['Орёл'.normalize('NFD'), 'oryol'],
+  ['Йошкар-Ола', 'mari-el'], ['Йошкар Ола', 'mari-el'], ['Йошкар-Ола'.normalize('NFD'), 'mari-el'],
+  ['ايركوتسك', 'irkutsk'], ['إِيـركوتسك', 'irkutsk']
+];
 
 function domNode(props = {}) {
   const listeners = new Map();
@@ -193,6 +200,8 @@ async function runPortal(js, { html, route, index, lang }) {
   const script = html.match(/<script\b[^>]*\bsrc="([^"]*\/portal\.js(?:\?[^\"]*)?|portal\.js(?:\?[^\"]*)?)"/)?.[1];
   assert(wordmark && script && languageLink, `${route} missing the wordmark, language link or portal script`);
   const location = pageUrl(route);
+  const redirects = [];
+  location.replace = url => redirects.push(url);
   const nodes = {
     '.wordmark': domNode({ href: new URL(attributes(wordmark).href, location).href }),
     '#portal-language': domNode({ href: new URL(attributes(languageLink).href, location).href }),
@@ -201,6 +210,9 @@ async function runPortal(js, { html, route, index, lang }) {
   for (const id of ['portal-search', 'portal-query', 'portal-suggestions', 'portal-results']) {
     if (html.includes(`id="${id}"`)) nodes[`#${id}`] = domNode({ value: '', hidden: true });
   }
+  const searchForm = html.match(/<form\b[^>]*\bid="portal-search"[^>]*>/)?.[0];
+  const indexUrl = searchForm && attributes(searchForm)['data-search-index-url'];
+  if (indexUrl) nodes['#portal-search'].dataset.searchIndexUrl = indexUrl;
   for (const id of ['portal-region', 'map-region']) {
     if (!html.includes(`id="${id}"`)) continue;
     const list = domNode({ id: `${id}-suggestions`, hidden: true });
@@ -214,10 +226,20 @@ async function runPortal(js, { html, route, index, lang }) {
     nodes['#map-category'] = htmlSelect(html, 'map-category');
     for (const id of ['map-frame', 'map-fallback', 'map-capital-name']) nodes[`#${id}`] = domNode();
   }
+  const regionCards = [...html.matchAll(/<a class="portal-card"[^>]*\bdata-search="[^"]+"[^>]*>/g)]
+    .map(([markup]) => {
+      const { href, 'data-search': search } = attributes(markup);
+      return domNode({ href: new URL(href, location).href, dataset: { search } });
+    });
+  if (regionCards.length) {
+    nodes['#region-query'] = domNode({ value: '' });
+    nodes['#region-empty'] = domNode({ hidden: true });
+  }
   const document = domNode({
     documentElement: domNode(), currentScript: { src: new URL(script, location).href },
     querySelector: selector => nodes[selector] ?? null,
-    querySelectorAll: () => [], createElement: tag => domNode({ tag })
+    querySelectorAll: selector => selector === '.region-grid .portal-card' ? regionCards : [],
+    createElement: tag => domNode({ tag })
   });
   const preferences = new Map([['guide-theme', lang === 'ar' ? 'dark' : 'light']]);
   const requests = [];
@@ -227,8 +249,8 @@ async function runPortal(js, { html, route, index, lang }) {
     document, location, URL, URLSearchParams, Event, navigator: { clipboard },
     matchMedia: () => ({ matches: true }),
     localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
-    fetch: async url => {
-      requests.push(url);
+    fetch: async (url, options) => {
+      requests.push({ url, options });
       return { ok: true, json: async () => index };
     },
     history: { replaceState: (_state, _title, url) => {
@@ -239,9 +261,19 @@ async function runPortal(js, { html, route, index, lang }) {
   // Wait for the shared index to load before submitting the searches.
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(requests.length, nodes['#portal-search'] ? 1 : 0, `${route} search index requests`);
-  if (requests.length) assert.equal(new URL(requests[0], location).pathname, '/search-index.json', `${route} shared index`);
+  if (requests.length) {
+    const { url, options } = requests[0];
+    if (indexUrl) {
+      const version = createHash('sha256').update(JSON.stringify(index)).digest('hex').slice(0, 12);
+      assert.equal(url, `/search-index.json?v=${version}`, `${route} shared content version`);
+      assert.equal(options, undefined);
+    } else {
+      assert.equal(url, '/search-index.json');
+      assert.equal(options?.cache, 'no-cache', 'cached older HTML revalidates the shared index');
+    }
+  }
   assert.equal(document.documentElement.lang, lang, `${route} runtime language`);
-  return { document, nodes, clipboard, preferences, submittedUrls, location };
+  return { document, nodes, clipboard, preferences, submittedUrls, location, regionCards, redirects };
 }
 
 function assertSearch(root, { document, nodes, submittedUrls }, index, { lang, dir, prefix }) {
@@ -249,7 +281,7 @@ function assertSearch(root, { document, nodes, submittedUrls }, index, { lang, d
   assert.equal(document.documentElement.dir, dir, `${lang} runtime direction`);
   assert.equal(new URL(nodes['#portal-language'].href).pathname, ar ? '/search/' : '/ar/search/');
   assert.equal(nodes['#portal-theme']['aria-label'], ar ? 'تغيير المظهر' : 'Сменить тему');
-  for (const [query, expected] of cases) {
+  for (const [query, expected] of [...cases, ...regionCases.map(([query, id]) => [query, `regions/${id}/`])]) {
     let prevented = false;
     nodes['#portal-query'].value = query;
     nodes['#portal-search'].dispatchEvent({ type: 'submit', preventDefault() { prevented = true; } });
@@ -315,6 +347,15 @@ function typeIn(input, value) {
   input.dispatchEvent(new Event('input'));
 }
 
+function assertRegionCatalog({ nodes, regionCards }, { prefix }) {
+  for (const [query, id] of regionCases) {
+    typeIn(nodes['#region-query'], query);
+    const result = regionCards.find(card => new URL(card.href).pathname === `${prefix}regions/${id}/`);
+    assert(result && !result.hidden, `${prefix}regions/: missing region for ${query}`);
+    assert(nodes['#region-empty'].hidden);
+  }
+}
+
 function assertRegionKeyboard({ nodes, preferences, location }, { lang, prefix }, id) {
   const select = nodes[`#${id}`];
   const input = nodes[`#${id}-query`];
@@ -355,6 +396,11 @@ function assertRegionKeyboard({ nodes, preferences, location }, { lang, prefix }
     assert.equal(input['aria-activedescendant'], undefined);
     assert(list.children.some(option => option.textContent === moscow.dataset[lang]), `${lang} ${id}: ${query}`);
     assert(press(input, 'ArrowDown'));
+  }
+  for (const [query, expected] of regionCases) {
+    typeIn(input, query);
+    const label = options.find(option => option.value === expected)?.dataset[lang];
+    assert(list.children.some(option => option.textContent === label), `${lang} ${id}: missing region for ${query}`);
   }
   typeIn(input, '無結果');
   assert.equal(input['aria-activedescendant'], undefined);
@@ -507,6 +553,10 @@ async function testPortal() {
     };
     const home = htmlFor('');
     assertNavigation(home, locale);
+    const previousHome = home.replace(/ data-search-index-url="[^"]+"/, '');
+    await runPortal(js, { html: previousHome, route: prefix, index, lang });
+    const legacyHome = await runPortal(js, { html: home, route: `${prefix}?source=legacy#visa`, index, lang });
+    assert.deepEqual(legacyHome.redirects, [`${origin}${prefix}arrival/visa/?source=legacy`]);
     const topicLinks = [...home.matchAll(/<a class="home-topic-link" href="([^"]+)">([\s\S]*?)<\/a>/g)];
     for (const [label, expectedRoute] of [
       ['Приезд и первые шаги', 'arrival/visa/'],
@@ -527,6 +577,8 @@ async function testPortal() {
     }
     const search = await runPortal(js, { html: htmlFor('search/'), route: `${prefix}search/`, index, lang });
     assertSearch(root, search, index, locale);
+    const regions = await runPortal(js, { html: htmlFor('regions/'), route: `${prefix}regions/`, index, lang });
+    assertRegionCatalog(regions, locale);
     const theme = search.document.documentElement.dataset;
     const toggle = search.nodes['#portal-theme'];
     const initial = lang === 'ar' ? 'dark' : 'light';
@@ -540,7 +592,7 @@ async function testPortal() {
     await assertCopyInteraction(htmlFor('health/'), search, lang, false);
     await assertLanguageState(root, js, index, locale);
   }
-  console.log(`Passed ${cases.length} search queries in each language, copy success and failure, 14 illustrations, links, navigation, both themes, keyboard region selection and language switching (${root}).`);
+  console.log(`Passed ${cases.length} general and ${regionCases.length} regional search queries in each language, copy success and failure, 14 illustrations, links, navigation, both themes, keyboard region selection and language switching (${root}).`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await testPortal();

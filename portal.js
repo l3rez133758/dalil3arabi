@@ -3,11 +3,14 @@ const store={get(key){try{return localStorage.getItem(key)}catch{return null}},s
 let language=location.pathname.startsWith('/ar/')?'ar':'ru';
 let theme=store.get('guide-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const pageRoot=new URL(document.querySelector('.wordmark').href);
-const assetQuery=new URL(document.currentScript.src).search;
 const languageLink=document.querySelector('#portal-language');
 const languageTarget=languageLink.href;
 const legacy={visa:'arrival/visa/',documents:'documents/',education:'education/',money:'finance/money/',mobile:'mobile/',transport:'transport/',health:'health/',housing:'housing/',work:'career/work/',jobs:'career/jobs/',community:'education/community/',culture:'culture/',safety:'health/safety/',emergency:'emergency/',mosques:'culture/mosques/',support:'support/',regions:'regions/',faq:'faq/'};
-if(location.pathname===pageRoot.pathname&&legacy[location.hash.slice(1)])location.replace(new URL(legacy[location.hash.slice(1)],pageRoot).href);
+if(location.pathname===pageRoot.pathname&&legacy[location.hash.slice(1)]){
+  const target=new URL(legacy[location.hash.slice(1)],pageRoot);
+  target.search=location.search;
+  location.replace(target.href);
+}
 function updateLanguageLink(){
   const url=new URL(languageTarget,location.href);
   url.search=location.search;
@@ -62,10 +65,10 @@ function bindRegionCombobox(input,list,select,{emptyMessage='',restoreOnDismiss=
   };
   const show=()=>{
     clearActive();
-    const query=(input.value===selectedLabel()?'':input.value.trim()).toLocaleLowerCase();
+    const query=input.value===selectedLabel()?'':normalize(input.value);
     const matches=[...select.options].filter(option=>{
       const {ru,ar,city,cityAr}=option.dataset;
-      return option.value&&[ru||option.textContent,ar,city,cityAr].join(' ').toLocaleLowerCase().includes(query);
+      return option.value&&[ru||option.textContent,ar,city,cityAr].some(label=>label&&normalize(label).includes(query));
     });
     buttons=matches.map((option,index)=>{
       const button=document.createElement('button');
@@ -199,7 +202,12 @@ const synonyms=[
   [/(?:^|\s)(?:жить|жиль[\p{L}]*|квартир[\p{L}]*|общежит[\p{L}]*|سكن[\p{L}]*|شق[\p{L}]*|ايجار[\p{L}]*)(?=\s|$)/u,['housing']],
   [/(?:^|\s)(?:виз[\p{L}]*|въезд[\p{L}]*|تاشير[\p{L}]*|فيزا[\p{L}]*|دخول[\p{L}]*)(?=\s|$)/u,['visa']]
 ];
-function normalize(value){return String(value).toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىي]/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function normalize(value){
+  return String(value).normalize('NFKC').toLowerCase()
+    .replace(/[\p{M}\u0640]/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي')
+    .replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ё/g,'е')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
 const regionSearch=document.querySelector('#region-query');
 if(regionSearch){const cards=[...document.querySelectorAll('.region-grid .portal-card')],empty=document.querySelector('#region-empty');regionSearch.addEventListener('input',()=>{const q=normalize(regionSearch.value);let visible=0;for(const card of cards){card.hidden=!!q&&!normalize(card.dataset.search).includes(q);if(!card.hidden)visible++}empty.hidden=visible>0})}
 function tokens(value){return normalize(value).split(/\s+/).filter(word=>word.length>1&&!stop.has(word))}
@@ -214,7 +222,8 @@ if(form&&input){
     showMatches(input.value,results,25);
     showMatches(input.value,suggestions,5);
   };
-  fetch(`/search-index.json${assetQuery}`).then(response=>{
+  const indexUrl=form.dataset.searchIndexUrl;
+  fetch(indexUrl || '/search-index.json', indexUrl ? undefined : {cache:'no-cache'}).then(response=>{
     if(!response.ok)throw Error(response.status);
     return response.json();
   }).then(data=>{index=data;renderQuery()}).catch(()=>{
