@@ -589,6 +589,19 @@ async function testPortal() {
       assert([...faq.matchAll(/class="faq-answer-link"><a href="([^"]+)"/g)].some(([,href]) =>
         new URL(href, origin + prefix + 'faq/').href === origin + prefix + expected), category);
     }
+    const procedures = [
+      ['health/', 'medical-exam', ['30 календарных дней со дня въезда', 'год со дня предыдущего'], ['30 يومًا تقويميًا من تاريخ دخول', 'سنة من تاريخ الفحص السابق']],
+      ['health/', 'fingerprints', ['90 календарных дней со дня въезда', 'один раз'], ['90 يومًا تقويميًا من تاريخ الدخول', 'مرة واحدة']],
+      ['documents/', 'arrival-notice', ['7 рабочих дней со дня прибытия по адресу', '500 ₽'], ['7 أيام عمل من تاريخ وصولك إلى عنوان السكن', '500 روبل']],
+      ['documents/', 'amina', ['3 рабочих дней со смены места'], ['3 أيام عمل من تغيّر مكان']],
+      ['documents/', 'migration-card', ['3 дней с момента утраты или порчи', 'бесплатно'], ['3 أيام من فقدان بطاقة الهجرة أو تلفها', 'مجانًا']],
+      ['documents/', 'study-stay', ['20 дней до окончания разрешённого пребывания', '1 000 ₽'], ['انتهاء مدة الإقامة المسموح بها بـ20 يومًا', '1 000 روبل']]
+    ];
+    for (const [page, anchor, ruTerms, arTerms] of procedures) {
+      const section = htmlFor(page).split('<section id="' + anchor + '">')[1]?.split('</section>')[0];
+      const visible = section?.match(new RegExp('<div data-language="' + lang + '">([\\s\\S]*?)</div>'))?.[1];
+      assert(visible && (lang === 'ar' ? arTerms : ruTerms).every(term => visible.includes(term)), prefix + page + '#' + anchor);
+    }
     const missionsPage = htmlFor('documents/embassies/');
     const morocco = missionsPage.match(/id="mission-ma">([\s\S]*?)<\/details>/)[1];
     const address = 'Москва, Пречистенский переулок, д. 8, стр. 2';

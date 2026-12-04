@@ -127,6 +127,9 @@ for(const [region,places] of Object.entries(settlements)){
   const unique=new Set(places.map(place=>`${place.name.toLowerCase()}|${place.kind}`));
   if(unique.size!==places.length)errors.push(`Duplicate places in ${region}`);
 }
-if([...fs.readFileSync(path.join(root,'faq','index.html'),'utf8').matchAll(/<details>/g)].length!==21)errors.push('FAQ expansion is incomplete');
+for (const prefix of ['', 'ar/']) {
+  const faqHtml = fs.readFileSync(path.join(root, prefix, 'faq/index.html'), 'utf8');
+  if ([...faqHtml.matchAll(/<details>/g)].length !== 22 || !faqHtml.includes('health/#medical-exam')) errors.push(prefix + 'FAQ expansion is incomplete');
+}
 if(errors.length){console.error(errors.slice(0,40).join('\n'));console.error(`${errors.length} errors`);process.exit(1)}
 console.log(`${files.length} pages, ${index.length} search entries, local links and assets verified`);

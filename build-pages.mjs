@@ -83,6 +83,7 @@ const searchTerms = value => [...new Set(String(value).replace(/https?:\/\/[^\s)
 const footerFlags = `<img src="russia-flag.svg" alt="Россия / روسيا">${visaCountries.map(([ru,ar,,flag])=>`<img src="flags/${flag}.svg" alt="${escape(ru)} / ${escape(ar)}" loading="lazy">`).join('')}`;
 const inline = value => escape(value)
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>')
+  .replace(/\[([^\]]+)\]\((\.\.\/\.\.\/[a-z][a-z0-9/-]*\/(?:#[a-z0-9-]+)?)\)/g, '<a href="$2">$1</a>')
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   .replace(/`([^`]+)`/g, '<code>$1</code>');
 function body(markdown, formatted) {
@@ -188,6 +189,20 @@ function articleOnCategory(group,id,html) {
   });
   return `<section class="portal-topic"${id === 'emergency' ? '' : ` id="${escape(id)}"`}>${rebased}</section>`;
 }
+// Render matching anchored sections once so deep links work in either language.
+function articleBody(topic) {
+  const formatted = topic.format === 'markdown';
+  const sections = text => formatted ? text.split(/\n\n(?=### [^\n]+ \{#[a-z0-9-]+\}(?:\n|$))/) : [text];
+  const ru = sections(topic.ru[1]), ar = sections(topic.ar[1]);
+  if (ru.length !== ar.length) throw new Error('Unpaired sections: ' + topic.id);
+  const marker = /^(### [^\n]+) \{#([a-z0-9-]+)\}(?=\n|$)/;
+  return ru.map((part, i) => {
+    const id = part.match(marker)?.[2];
+    if (id !== ar[i].match(marker)?.[2]) throw new Error('Unpaired anchor: ' + topic.id);
+    const html = `<div data-language="ru">${body(part.replace(marker, '$1'), formatted)}</div><div data-language="ar" hidden>${russianPhrases(body(ar[i].replace(marker, '$1'), formatted))}</div>`;
+    return id ? `<section id="${id}">${html}</section>` : html;
+  }).join('');
+}
 function reviewSection(id) {
   const review=articleReviews[id];
   if (!review) return '';
@@ -218,7 +233,7 @@ for (const group of groups) {
     const article = `<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual(...group.title)}</a></nav><article class="portal-article">
 <h1 data-ru="${escape(topic.ru[0])}" data-ar="${escape(topic.ar[0])}">${escape(topic.ru[0])}</h1>
 ${contextNumbers}${scopeNotice}${id === 'emergency' || id === 'documents' ? `<p><a href="../../${embassyRoute}">${bilingual('Потеряли паспорт? Найдите консульство своей страны','فقدت جواز سفرك؟ اعثر على قنصلية بلدك')}</a></p>` : ''}
-<div data-language="ru">${body(topic.ru[1], topic.format === 'markdown')}</div><div data-language="ar" hidden>${russianPhrases(body(topic.ar[1], topic.format === 'markdown'))}</div>
+${articleBody(topic)}
 ${id === 'culture' ? `<p class="phrasebook-article-link"><a href="../../phrases/">${bilingual('Базовые фразы на русском для первых дней','عبارات روسية أساسية للأيام الأولى')}</a></p>` : ''}
 ${visaTable}${rentTable}${serviceCards}${mapLink}
 ${reviewSection(id)}
@@ -268,7 +283,7 @@ write('support',page({title:'Поддержка',description:'Свяжитесь
 write('about',page({title:'О проекте',description:'Россия рядом — справочник для арабоязычных студентов по всей России',depth:1,pagePath:'about/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><article class="portal-article"><h1>${bilingual('О проекте','عن المشروع')}</h1><p data-language="ru">«Россия рядом» — двуязычный информационный справочник для арабоязычных студентов по всей России. Он помогает найти отправную точку по вопросам въезда, документов, учёбы, жилья, работы, здоровья и повседневной жизни. Сведения по регионам дополняют общие инструкции. Проект также известен как Dalil Russia.</p><p data-language="ar" hidden>«روسيا معك» دليل معلوماتي ثنائي اللغة للطلاب الناطقين بالعربية في جميع أنحاء روسيا. يساعدك على البدء في مسائل الدخول والوثائق والدراسة والسكن والعمل والصحة والحياة اليومية. وتُكمّل المعلومات المحلية الإرشادات العامة. ويُعرف المشروع أيضًا باسم Dalil Russia.</p><p>${bilingual('Этот сайт на безвозмездной основе создали студенты Президентской академии (РАНХиГС) в рамках общественного проекта «Обучение служением» (модуль «Обучение служением»), чтобы помочь друзьям из арабского мира подготовиться к учёбе и освоиться в России.','أنشأ طلاب الأكاديمية الرئاسية الروسية للاقتصاد الوطني والإدارة العامة هذا الموقع من دون مقابل ضمن المشروع المجتمعي «التعلّم من خلال خدمة المجتمع» (وحدة «التعلّم من خلال خدمة المجتمع»)، لمساعدة أصدقائنا من العالم العربي على الاستعداد للدراسة والتأقلم مع الحياة في روسيا.')}</p><p data-language="ru">Мы стремимся опираться на официальные и проверяемые источники. Правила и условия могут меняться; перед важным решением проверьте актуальную информацию в соответствующем учреждении.</p><p data-language="ru">Сайт не является государственным сервисом, не оформляет документы и не заменяет индивидуальную юридическую, медицинскую или финансовую консультацию.</p><p data-language="ar" hidden>نسعى إلى الاستناد إلى مصادر رسمية قابلة للتحقق. قد تتغير القواعد والشروط؛ تحقّق من المعلومات الحالية لدى الجهة المختصة قبل اتخاذ قرار مهم.</p><p data-language="ar" hidden>هذا الموقع ليس خدمة حكومية، ولا يصدر الوثائق، ولا يغني عن استشارة قانونية أو طبية أو مالية تتعلق بحالتك.</p><p><a href="../support/">${bilingual('Связаться с проектом','تواصل معنا')}</a></p></article>`}));
 
 const faq = context.window.guideContent.faq;
-const originalFaqLinks=['documents/','health/','housing/','regions/'];
+const originalFaqLinks=['documents/#arrival-notice','health/','housing/','regions/'];
 const renderFaq=(item)=>`<details><summary>${bilingual(item.ru[0],item.ar[0])}</summary><div class="faq-answer"><p data-language="ru">${escape(item.ru[1])}</p><p data-language="ar" hidden>${escape(item.ar[1])}</p>${item.email?'<p><a href="mailto:info@dalilrussia.com" dir="ltr">info@dalilrussia.com</a></p>':''}<p class="faq-answer-link"><a href="../${item.link}">${bilingual(...(item.label || ['Подробнее','المزيد من التفاصيل']))}</a></p></div></details>`;
 const originalFaq=faq.ru.map((ru,i)=>({ru,ar:faq.ar[i],link:originalFaqLinks[i]}));
 const faqRows=`<h2>${bilingual('Первые вопросы','الأسئلة الأولى')}</h2>${originalFaq.map(renderFaq).join('')}<h2>${bilingual('Повседневная жизнь','الحياة اليومية')}</h2>${faqExtra.map(renderFaq).join('')}<h2>${bilingual('О проекте и поддержке','عن المشروع والدعم')}</h2>${faqProject.map(renderFaq).join('')}`;
