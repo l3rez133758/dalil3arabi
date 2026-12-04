@@ -8,6 +8,7 @@ import { renderMapPage } from './map-page.mjs';
 import { renderRegionPage } from './regional-page.mjs';
 import { generateArabicPages } from './generate-ar.mjs';
 import { faqExtra, faqProject } from './faq-extra.mjs';
+import { embassyRoute, embassyTitle, renderEmbassies } from './embassy-directory.mjs';
 import { phraseGroups } from './phrasebook.mjs';
 import { articleReviews, standaloneArticleSummaries } from './article-review.mjs';
 import { legacyArticlePage, legacyArticleRoutes, legacyDistPage, legacyDistRoutes } from './portal-compat.mjs';
@@ -50,6 +51,7 @@ const groups = [
   { slug: 'emergency', title: ['Экстренная помощь', 'المساعدة في حالات الطوارئ'], ids: ['emergency'] }
 ];
 const topicIcons = {
+  embassies: '<path d="M4 21h16M6 20v-9h12v9M4 11l8-4 8 4M9 14v4m6-4v4M12 7V2l6 1-6 2"/>',
   arrival: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M5 12h14M11 11v2h2v-2"/>',
   documents: '<path d="M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h4M9 12h6M9 16h6"/>',
   education: '<path d="m2 9 10-5 10 5-10 5L2 9ZM6 11v6c4 3 8 3 12 0v-6M22 9v7"/>',
@@ -215,7 +217,7 @@ for (const group of groups) {
     const related = (relatedIds[id]||[]).map(other=>topics.find(item=>item.id===other)).filter(Boolean);
     const article = `<nav class="crumbs"><a href="../../">${bilingual('Главная','الرئيسية')}</a> / <a href="../">${bilingual(...group.title)}</a></nav><article class="portal-article">
 <h1 data-ru="${escape(topic.ru[0])}" data-ar="${escape(topic.ar[0])}">${escape(topic.ru[0])}</h1>
-${contextNumbers}${emergencyBlock}${scopeNotice}
+${contextNumbers}${emergencyBlock}${scopeNotice}${id === 'emergency' || id === 'documents' ? `<p><a href="../../${embassyRoute}">${bilingual('Потеряли паспорт? Найдите консульство своей страны','فقدت جواز سفرك؟ اعثر على قنصلية بلدك')}</a></p>` : ''}
 <div data-language="ru">${body(topic.ru[1], topic.format === 'markdown')}</div><div data-language="ar" hidden>${russianPhrases(body(topic.ar[1], topic.format === 'markdown'))}</div>
 ${id === 'culture' ? `<p class="phrasebook-article-link"><a href="../../phrases/">${bilingual('Базовые фразы на русском для первых дней','عبارات روسية أساسية للأيام الأولى')}</a></p>` : ''}
 ${visaTable}${rentTable}${serviceCards}${mapLink}
@@ -234,13 +236,14 @@ ${topic.action && id !== 'emergency' ? `<a class="primary" href="${escape(topic.
   write(group.slug, page({ title: group.title[0], description: `${group.title[0]} для арабоязычных студентов в России. Практические инструкции и проверяемые справочные ссылки.`, depth: 1, pagePath: `${group.slug}/`, content: category }));
 }
 const homeTopicGroups = [
-  { title: ['Приезд и образование','القدوم والتعليم'], icon: 'arrivalStudy', slugs: ['arrival','documents','education'] },
+  { title: ['Приезд и образование','القدوم والتعليم'], icon: 'arrivalStudy', slugs: ['arrival','documents','embassies','education'] },
   { title: ['Жизнь в России','الحياة في روسيا'], icon: 'life', slugs: ['housing','transport','food','mobile','daily'] },
   { title: ['Финансы и работа','المال والعمل'], icon: 'moneyWork', slugs: ['finance','career','shopping'] },
   { title: ['Культура и традиции','الثقافة والتقاليد'], icon: 'cultureTraditions', slugs: ['culture','phrases'] },
   { title: ['Здоровье и безопасность','الصحة والسلامة'], icon: 'healthSafety', slugs: ['health','emergency'] }
 ];
 const homeTopicRow = slug => {
+  if (slug === 'embassies') return `<li><a class="home-topic-link" href="${embassyRoute}">${topicIcon('embassies')}<span>${bilingual(...embassyTitle)}</span></a></li>`;
   if (slug === 'phrases') return `<li><a class="home-topic-link" href="phrases/">${topicIcon('phrases')}<span>${bilingual('Базовые фразы на русском','عبارات روسية أساسية')}</span></a></li>`;
   const group = groups.find(item => item.slug === slug);
   if (!group) throw new Error(`Unknown homepage topic: ${slug}`);
@@ -284,7 +287,10 @@ for(const item of regions){
   write(`regions/${item.id}`,page({title:`${item.name[0]} — учёба и жизнь`,description:`${item.name[0]}: университеты, жильё, транспорт, медицина и местные справочные ресурсы для студентов.`,depth:2,pagePath:`regions/${item.id}/`,content}));
 }
 
+write(embassyRoute, page({ title: embassyTitle[0], description: 'Адреса посольств и консульских отделов арабских стран в России, контакты и ссылки на карту.', depth: 2, pagePath: embassyRoute, content: renderEmbassies(visaCountries, bilingual, escape) }));
+
 const searchIndex = [
+  {title:embassyTitle[0],titleAr:embassyTitle[1],description:'Выберите страну гражданства, чтобы узнать адрес и контакты для приёма.',descriptionAr:'اختر بلد جنسيتك لمعرفة العنوان ووسيلة التواصل قبل الزيارة.',text:searchTerms(visaCountries.map(row=>row[0]).join(' ')),textAr:searchTerms(visaCountries.map(row=>row[1]).join(' ')),keys:['посольство','консульство','потерял паспорт','سفارة','قنصلية','فقدت جواز سفري'],category:['Документы и миграция','الوثائق والهجرة'],url:embassyRoute},
   ...topics.map(topic=>({title:topic.ru[0],titleAr:topic.ar[0],description:summary(topic.ru[1]),descriptionAr:summary(topic.ar[1]),text:searchTerms(topic.ru[1]),textAr:searchTerms(topic.ar[1]),keys:topic.keys||[],category:groupOf(topic.id).title,url:linkOf(topic.id)})),
   ...[...originalFaq,...faqExtra,...faqProject].map(item=>({title:item.ru[0],titleAr:item.ar[0],description:item.ru[1],descriptionAr:item.ar[1],text:searchTerms(item.ru[1]),textAr:searchTerms(item.ar[1]),keys:item.keys||[],category:['Вопросы и ответы','الأسئلة والأجوبة'],url:item.link==='phrases/'?'phrases/':'faq/'})),
   {title:'Базовые фразы на русском',titleAr:'عبارات روسية أساسية',description:'Русские фразы с произношением арабскими буквами и переводом',descriptionAr:'عبارات روسية مع نطق تقريبي بالحروف العربية وترجمتها',text:searchTerms(phraseGroups.flatMap(group=>group.phrases.map(row=>row[0])).join(' ')),textAr:searchTerms(phraseGroups.flatMap(group=>group.phrases.map(row=>row.slice(1).join(' '))).join(' ')),keys:['русский язык','разговорник','фразы','перевод','اللغة الروسية','عبارات','ترجمة','نطق'],category:['Вопросы и ответы','الأسئلة والأجوبة'],url:'phrases/'},
@@ -296,8 +302,8 @@ fs.writeFileSync(path.join(root,'search-index.json'),indexJson);
 write('', page({title:'Жизнь и учёба в России',description:'Двуязычный справочник для арабоязычных студентов: учёба, документы, жильё, транспорт, медицина, банки и повседневная жизнь в регионах России.',depth:0,pagePath:'',content:home(indexUrl)}));
 write('search',page({title:'Поиск',description:'Поиск по справочнику Россия рядом',depth:1,pagePath:'search/',content:`<nav class="crumbs"><a href="../">${bilingual('Главная','الرئيسية')}</a></nav><h1>${bilingual('Поиск по справочнику','البحث في الدليل')}</h1><form id="portal-search" role="search" data-search-index-url="${indexUrl}"><label for="portal-query">${bilingual('Ваш вопрос','سؤالك')}</label><div class="portal-search-row"><input id="portal-query" type="search" autocomplete="off"><button type="submit">${bilingual('Найти','بحث')}</button></div></form><div id="portal-results" aria-live="polite"></div>`}));
 const mapCategories=[['Халяльные рестораны','مطاعم حلال','халяльный ресторан'],['Халяльные магазины','متاجر حلال','халяльный магазин'],['Арабские продукты','منتجات عربية','арабские продукты'],['Супермаркеты','سوبرماركت','супермаркет'],['Студенческие столовые','مطاعم الطلاب','студенческая столовая'],['Мечети','المساجد','мечеть'],['Молитвенные комнаты','غرف الصلاة','молитвенная комната'],['Аптеки','الصيدليات','аптека'],['Больницы','المستشفيات','больница'],['Поликлиники','العيادات العامة','поликлиника'],['Банки и банкоматы','البنوك والصرافات','банк банкомат'],currencyExchangeMapCategory,['Университеты','الجامعات','университет'],['Студенческие общежития','السكنات الجامعية','студенческое общежитие'],['Аренда жилья','إيجار السكن','аренда квартиры'],['Остановки транспорта','محطات النقل','остановка общественного транспорта'],['Такси','سيارات الأجرة','такси'],['Прокат велосипедов и самокатов','تأجير الدراجات والسكوترات','прокат велосипедов самокатов'],['Библиотеки','المكتبات','библиотека'],['Парки','الحدائق','парк'],['Музеи','المتاحف','музей'],['Молодёжные центры','مراكز الشباب','молодежный центр'],['Миграционные подразделения МВД','إدارات الهجرة','отдел по вопросам миграции МВД'],['МФЦ «Мои документы»','مراكز الخدمات МФЦ','МФЦ мои документы']];
-write('maps',page({title:'Поиск мест на карте',description:'Интерактивная карта полезных мест по регионам России',depth:1,pagePath:'maps/',content:renderMapPage({bilingual,escape,regions,mapCategories})}));
-const urls=[...new Set(['',...groups.map(g=>`${g.slug}/`),...topics.map(t=>linkOf(t.id)),'regions/',...regions.map(r=>`regions/${r.id}/`),'faq/','phrases/','support/','maps/','about/'])];
+write('maps',page({title:'Поиск мест на карте',description:'Интерактивная карта полезных мест по регионам России',depth:1,pagePath:'maps/',content:renderMapPage({bilingual,escape,regions,mapCategories,visaCountries})}));
+const urls=[...new Set(['',...groups.map(g=>`${g.slug}/`),...topics.map(t=>linkOf(t.id)),'regions/',...regions.map(r=>`regions/${r.id}/`),'faq/','phrases/',embassyRoute,'support/','maps/','about/'])];
 generateArabicPages(root, [...urls,'search/'], SITE_URL);
 for (const [route,target] of legacyArticleRoutes) {
   write(route,legacyArticlePage(target,SITE_URL));

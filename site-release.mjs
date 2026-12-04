@@ -7,7 +7,7 @@ const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 // Date of the last verified release before Git-based detection.
 const baselineDate = '2026-12-04';
 const visibleInputs = [
-  'content.js', 'arabic-copy.js', 'arrival-housing.js', 'article-review.mjs', 'faq-extra.mjs',
+  'content.js', 'arabic-copy.js', 'arrival-housing.js', 'article-review.mjs', 'faq-extra.mjs', 'embassy-directory.mjs',
   'portal-extra.mjs', 'phrasebook.mjs', 'mosques.js', 'regions.js', 'region-directory.js',
   'regional-profiles.js', 'rent-prices.js', 'settlements.json', 'regional-page.mjs', 'map-page.mjs',
   'portal.js', 'portal.css', 'style.css', 'artwork.mjs', 'intro-loader.js', 'connecting-worlds.html',

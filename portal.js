@@ -142,8 +142,26 @@ if(region){
 }
 const mapRegion=document.querySelector('#map-region'),mapCategory=document.querySelector('#map-category'),mapFrame=document.querySelector('#map-frame');
 function mapQueryForRegion(selected,category){const city=selected.dataset.city,region=selected.dataset.regionRu;return `${city===region?city:`${city} ${region}`} ${category}`}
-if(mapFrame){
-  const mapFallback=document.querySelector('#map-fallback'),mapCapital=document.querySelector('#map-capital-name');
+function showMapQuery(query) {
+  const encoded = encodeURIComponent(query);
+  const embedded = 'https://yandex.ru/map-widget/v1/?text=' + encoded;
+  if (mapFrame.src !== embedded) {
+    mapFrame.classList.add('is-loading');
+    mapFrame.src = embedded;
+  }
+  mapFrame.title = language === 'ar' ? 'خريطة ياندكس التفاعلية' : 'Интерактивная карта Яндекса';
+  document.querySelector('#map-fallback').href = 'https://yandex.ru/maps/?text=' + encoded;
+}
+const missionCode = new URLSearchParams(location.search).get('mission');
+const missionPanel = mapFrame && /^[a-z]{2}$/.test(missionCode) && document.querySelector('#map-mission-' + missionCode);
+if (mapFrame) mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
+if (missionPanel) {
+  document.querySelector('#map-controls').hidden = true;
+  document.querySelector('#map-region-hint').hidden = true;
+  missionPanel.hidden = false;
+  showMapQuery(missionPanel.dataset.address);
+} else if(mapFrame){
+  const mapCapital=document.querySelector('#map-capital-name');
   const mapRegionQuery=document.querySelector('#map-region-query');
   const requestedRegion=new URLSearchParams(location.search).get('region'),saved=store.get('guide-map-region')||store.get('guide-region');
   const regionId=requestedRegion||saved;
@@ -153,12 +171,9 @@ if(mapFrame){
   const updateMap=()=>{
     const selected=mapRegion.selectedOptions[0],city=selected.dataset.city;
     const query=mapQueryForRegion(selected,mapCategory.value);
-    const embedded=`https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(query)}`;
-    if(mapFrame.src!==embedded){mapFrame.classList.add('is-loading');mapFrame.src=embedded}
-    mapFrame.title=language==='ar'?'خريطة ياندكس التفاعلية':'Интерактивная карта Яндекса';
+    showMapQuery(query);
     mapRegionQuery.value=language==='ar'?selected.dataset.ar:selected.dataset.ru;
     mapCapital.dataset.ru=city;mapCapital.dataset.ar=selected.dataset.cityAr;mapCapital.textContent=language==='ar'?selected.dataset.cityAr:city;
-    mapFallback.href=`https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
     store.set('guide-map-region',mapRegion.value);store.set('guide-region',mapRegion.value);
     const params=new URLSearchParams(location.search);
     params.set('region',mapRegion.value);
@@ -168,7 +183,6 @@ if(mapFrame){
     updateLanguageLink();
   };
   const closeRegionSearch=bindRegionCombobox(mapRegionQuery,document.querySelector('#map-region-suggestions'),mapRegion,{restoreOnDismiss:true});
-  mapFrame.addEventListener('load',()=>mapFrame.classList.remove('is-loading'));
   mapRegion.addEventListener('change',()=>{closeRegionSearch();updateMap()});
   mapCategory.addEventListener('change',updateMap);
   document.addEventListener('portal-language-change',()=>{mapRegionQuery.placeholder=language==='ar'?'اختر المنطقة':'Выберите регион';updateMap()});

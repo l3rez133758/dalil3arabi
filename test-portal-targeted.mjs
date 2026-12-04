@@ -13,7 +13,7 @@ const buildData = ['portal.css', 'portal.js', 'content.js', 'arrival-housing.js'
   'mosques.js', 'regions.js', 'region-directory.js', 'regional-profiles.js', 'rent-prices.js',
   'settlements.json'];
 const generators = ['build-pages.mjs', 'generate-ar.mjs', 'artwork.mjs', 'map-page.mjs',
-  'regional-page.mjs', 'portal-extra.mjs', 'faq-extra.mjs', 'phrasebook.mjs', 'article-review.mjs',
+  'regional-page.mjs', 'portal-extra.mjs', 'faq-extra.mjs', 'phrasebook.mjs', 'article-review.mjs', 'embassy-directory.mjs',
   'portal-compat.mjs', 'dist-legacy-paths.json', 'site-release.mjs'];
 export const locales = [
   { lang: 'ru', dir: 'ltr', prefix: '/' },
@@ -224,6 +224,10 @@ async function runPortal(js, { html, route, index, lang }) {
   }
   if (nodes['#map-region']) {
     nodes['#map-category'] = htmlSelect(html, 'map-category');
+    for (const id of ['map-controls', 'map-region-hint']) nodes['#' + id] = domNode();
+    for (const [, id, address] of html.matchAll(/id="(map-mission-[a-z]{2})" hidden data-address="([^"]+)"/g)) {
+      nodes['#' + id] = domNode({ hidden: true, dataset: { address } });
+    }
     for (const id of ['map-frame', 'map-fallback', 'map-capital-name']) nodes[`#${id}`] = domNode();
   }
   const regionCards = [...html.matchAll(/<a class="portal-card"[^>]*\bdata-search="[^"]+"[^>]*>/g)]
@@ -449,6 +453,11 @@ async function assertLanguageState(root, js, index, locale) {
   };
   const home = await open(locale, prefix);
   assertRegionKeyboard(home, locale, 'portal-region');
+  const embassy = await open(locale, prefix + 'maps/?mission=eg');
+  assert.equal(embassy.nodes['#map-mission-eg'].hidden, false);
+  assert.equal(embassy.nodes['#map-controls'].hidden, true);
+  assert.equal(new URL(embassy.nodes['#map-frame'].src).searchParams.get('text'), 'Москва, Кропоткинский пер., 12');
+  assert.equal(followLanguageLink(embassy, other, 'maps/').search, '?mission=eg');
   const map = await open(locale, `${prefix}maps/?category=такси#map-frame`);
   assertRegionKeyboard(map, locale, 'map-region');
   typeIn(map.nodes['#map-region-query'], 'Казань');
@@ -562,12 +571,30 @@ async function testPortal() {
       ['Приезд и первые шаги', 'arrival/visa/'],
       ['Банки и финансы', 'finance/money/'],
       ['Документы и миграция', 'documents/'],
+      ['Посольства и консульства в России', 'documents/embassies/'],
       ['Образование', 'education/']
     ]) {
       const link = topicLinks.find(([, , body]) => body.includes(`data-ru="${label}"`));
       assert(link, `${prefix} Missing homepage topic: ${label}`);
       assert.equal(new URL(link[1], origin + prefix).pathname, prefix + expectedRoute, label);
     }
+    const missionsPage = htmlFor('documents/embassies/');
+    const countryIds = [...missionsPage.matchAll(/<details name="mission" id="mission-([a-z]{2})">/g)].map(match => match[1]);
+    assert.equal(new Set(countryIds).size, 22, 'Each citizenship has its own entry');
+    for (const [, code, body] of missionsPage.matchAll(/<details name="mission" id="mission-([a-z]{2})">([\s\S]*?)<\/details>/g)) {
+      const mapLink = body.match(/<a href="([^"]*maps\/\?mission=[a-z]{2})"([^>]*)>/);
+      if (code === 'km') { assert.equal(mapLink, null); continue; }
+      assert(mapLink && !mapLink[2].includes('target='), code);
+      assert.equal(new URL(mapLink[1], origin + prefix + 'documents/embassies/').pathname, prefix + 'maps/');
+      assert(mapLink[1].endsWith('?mission=' + code));
+    }
+    for (const route of ['documents/', 'emergency/', 'regions/moscow-city/']) {
+      const links = [...htmlFor(route).matchAll(/href="([^"]+)"/g)];
+      assert(links.some(([, href]) => new URL(href, origin + prefix + route).pathname === prefix + 'documents/embassies/'), route);
+    }
+    const comoros = missionsPage.match(/id="mission-km">([\s\S]*?)<\/details>/)[1];
+    assert(comoros.includes('https://mirex.egouv.km/') && !comoros.includes('yandex.ru/maps'));
+    assert(index.some(item => item.url === 'documents/embassies/' && item.keys.includes('قنصلية')));
     for (const [article, fragments] of Object.entries(articles)) {
       const html = htmlFor(article);
       for (const fragment of fragments) assert(html.includes(fragment), `${prefix}${article} missing ${fragment}`);
