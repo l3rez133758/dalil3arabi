@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
-import { legacyArticlePage, legacyArticleRoutes, validateLegacyDist } from './portal-compat.mjs';
+import { legacyArticlePage, legacyArticleRoutes, referencesLegacyRuntime, validateLegacyDist } from './portal-compat.mjs';
 
 const root=path.resolve(process.env.PORTAL_OUTPUT_ROOT || '.');
 const siteUrl='https://dalilrussia.com';
@@ -38,6 +38,7 @@ for(const file of files){
   const html=fs.readFileSync(file,'utf8');
   const route=path.relative(root,path.dirname(file)).replaceAll(path.sep,'/');
   const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  if(referencesLegacyRuntime(html,new URL(`${siteUrl}/${route?route+'/':''}`)))errors.push(`${file}: references the obsolete dist/portal.js`);
   if(legacyArticleRoutes.has(`${route}/`))continue;
   if(/^(?:ar\/)?regions\/sevastopol$/.test(route)){
     const crimea=`/${route.startsWith('ar/')?'ar/':''}regions/crimea/`;

@@ -7,8 +7,8 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { legacyDistRoutes, validateLegacyDist } from './portal-compat.mjs';
-import { formatReleaseDate, lastContentUpdate } from './site-release.mjs';
+import { legacyDistRoutes, referencesLegacyRuntime, validateLegacyDist } from './portal-compat.mjs';
+import { formatReleaseDate, lastContentUpdate, resolveSiteReleaseDate } from './site-release.mjs';
 import { readText, resolveSiteRoot } from './test-portal-targeted.mjs';
 
 const root = resolveSiteRoot();
@@ -69,6 +69,7 @@ test('dist validator catches stale, missing, unregistered and indexed pages', t 
   assert.deepEqual(validateLegacyDist(fixture, new Set(), siteUrl), []);
   write('dist/index.html', '<link rel="canonical" href="https://example.github.io/">');
   write('dist/forgotten/index.html', '<p>Old page</p>');
+  write('dist/portal.js', '/* obsolete runtime fixture */');
   fs.unlinkSync(path.join(fixture, 'dist', 'search', 'index.html'));
   fs.unlinkSync(path.join(fixture, 'ar', 'maps', 'index.html'));
   const errors = validateLegacyDist(fixture, new Set(['dist/', 'dist/forgotten/']), siteUrl);
@@ -76,7 +77,12 @@ test('dist validator catches stale, missing, unregistered and indexed pages', t 
   assert(errors.includes('dist/search/index.html: missing or invalid redirect to /search/'));
   assert(errors.includes('dist/maps/index.html: missing redirect target /ar/maps/'));
   assert(errors.includes('dist/forgotten/index.html: unregistered legacy HTML'));
+  assert(errors.includes('dist/portal.js: obsolete runtime must be absent'));
   assert(errors.includes('Sitemap lists legacy URL: /dist/forgotten/'));
+  const page = new URL('/ar/', siteUrl);
+  assert(referencesLegacyRuntime('<script src="../dist/portal.js?v=old"></script>', page));
+  assert(referencesLegacyRuntime(`<link rel="preload" href="${siteUrl}/dist/portal.js">`, page));
+  assert(!referencesLegacyRuntime('<script src="/portal.js?v=current"></script>', page));
 });
 
 test('both homepage dates come from one release date and use localized months', () => {
@@ -93,6 +99,61 @@ test('both homepage dates come from one release date and use localized months', 
     assert(block?.includes(`<time datetime="${lastContentUpdate}">`), prefix);
     assert(block.includes(`>${labels[index]}</span></time>`), prefix);
   }
+});
+
+test('release date comes from meaningful Git changes and has a history-free fallback', t => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'dalil-release-history-'));
+  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
+  const repo = path.join(fixture, 'repo');
+  fs.mkdirSync(repo);
+  const write = (file, content) => fs.writeFileSync(path.join(repo, file), content);
+  const homepage = date => `<p class="homepage-updated"><time datetime="${date}"></time></p>`;
+  const git = (args, date) => {
+    const env = date ? { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : process.env;
+    const result = spawnSync('git', ['-C', repo, '-c', 'user.name=Release Test', '-c', 'user.email=test@example.com',
+      '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', env });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const commit = (title, date) => {
+    git(['add', '.']);
+    git(['commit', '-m', title], date);
+  };
+  git(['init', '-q']);
+  write('content.js', 'const article = "Первая статья";\n');
+  write('portal.js', 'const feature = true;\n');
+  write('build-pages.mjs', 'const title = "Привет";\nconst cache = "a";\n');
+  write('index.html', homepage('2026-12-05'));
+  commit('Initial articles', '2026-12-05T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-05');
+
+  write('build-pages.mjs', 'const title = "Привет";\nconst cache = "b";\n');
+  write('test-build-targeted.mjs', '// More checks\n');
+  write('search-index.json', '[]');
+  write('portal.js', 'const feature =  true;\n');
+  commit('Technical changes and regenerated files', '2026-12-06T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-05');
+
+  write('build-pages.mjs', 'const title = "مرحبًا";\nconst cache = "b";\n');
+  commit('Translate template', '2026-12-08T21:15:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-09', 'date is the Moscow calendar day');
+
+  write('portal.js', 'const feature = false;\n');
+  write('index.html', homepage('2026-12-10'));
+  commit('Change browser functionality', '2026-12-10T07:00:00Z');
+  write('portal.js', 'const feature = Boolean(0);\n');
+  commit('Equivalent refactor\n\nSite-Update: no', '2026-12-11T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-10');
+
+  // Mark the same boundary a depth-one checkout would have written.
+  write('.git/shallow', `${git(['rev-parse', 'HEAD'])}\n`);
+  assert.equal(git(['rev-parse', '--is-shallow-repository']), 'true');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-10', 'an unknown shallow boundary uses the last rendered date');
+  const archive = path.join(fixture, 'archive');
+  fs.mkdirSync(archive);
+  assert.equal(resolveSiteReleaseDate(archive), '2026-12-04');
+  fs.writeFileSync(path.join(archive, 'index.html'), homepage('2026-12-10'));
+  assert.equal(resolveSiteReleaseDate(archive), '2026-12-10');
 });
 
 test('only index content changes the search URL in both languages', t => {

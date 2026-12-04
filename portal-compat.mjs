@@ -45,9 +45,20 @@ export function legacyDistPage(target, siteUrl) {
   return legacyArticlePage(target, siteUrl, { arabicTarget: arabicDistTarget(target) });
 }
 
+export function referencesLegacyRuntime(html, pageUrl) {
+  for (const [, reference] of html.matchAll(/\b(?:href|src)="([^"]*portal\.js[^"]*)"/gi)) {
+    try {
+      const url = new URL(reference, pageUrl);
+      if (url.origin === pageUrl.origin && url.pathname === '/dist/portal.js') return true;
+    } catch { /* General link validation reports malformed local paths. */ }
+  }
+  return false;
+}
+
 export function validateLegacyDist(root, listed, siteUrl) {
   const errors = [];
   const dist = path.join(root, 'dist');
+  if (fs.existsSync(path.join(dist, 'portal.js'))) errors.push('dist/portal.js: obsolete runtime must be absent');
   for (const route of listed) {
     if (route === 'dist' || route.startsWith('dist/')) errors.push(`Sitemap lists legacy URL: /${route}`);
   }
