@@ -297,7 +297,7 @@ function assertSearch(root, { document, nodes, submittedUrls }, index, { lang, d
     const firstUrl = new URL(first.href);
     const expectedUrl = `${prefix}${expected}`;
     const relevantFaq = query === 'Я хочу найти мечеть' && firstUrl.pathname === `${prefix}faq/`
-      && first.children[0].textContent === (ar ? 'كيف أجد أقرب مسجد؟' : 'Как найти ближайшую мечеть?');
+      && first.children[0].textContent === (ar ? 'كيف أجد مسجدًا على الخريطة؟' : 'Как найти мечеть на карте?');
     if (relevantFaq) {
       assert.equal(new URL(results.children[1]?.href ?? origin).pathname, expectedUrl,
         `${lang}: mosque article must follow its FAQ`);
@@ -578,7 +578,22 @@ async function testPortal() {
       assert(link, `${prefix} Missing homepage topic: ${label}`);
       assert.equal(new URL(link[1], origin + prefix).pathname, prefix + expectedRoute, label);
     }
+    const emergencyMain = htmlFor('emergency/').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.equal((emergencyMain.match(/<h[12] data-ru="Экстренная помощь"/g) || []).length, 1);
+    const callout = emergencyMain.indexOf('class="emergency-callout"');
+    assert(callout >= 0 && callout < emergencyMain.indexOf('<picture'), 'Call instructions precede illustration in reading order');
+    for (const number of ['112','101','102','103','104']) assert(emergencyMain.includes('href="tel:' + number + '"'));
+    const faq = htmlFor('faq/');
+    for (const category of ['мечеть','халяльный магазин']) {
+      const expected = 'maps/?category=' + encodeURIComponent(category);
+      assert([...faq.matchAll(/class="faq-answer-link"><a href="([^"]+)"/g)].some(([,href]) =>
+        new URL(href, origin + prefix + 'faq/').href === origin + prefix + expected), category);
+    }
     const missionsPage = htmlFor('documents/embassies/');
+    const morocco = missionsPage.match(/id="mission-ma">([\s\S]*?)<\/details>/)[1];
+    const address = 'Москва, Пречистенский переулок, д. 8, стр. 2';
+    assert(morocco.includes(address) && morocco.includes('https://dgp.mid.ru/currentinfo/embassy/MAR/'));
+    assert(htmlFor('maps/').includes('data-address="' + address + '"'));
     const countryIds = [...missionsPage.matchAll(/<details name="mission" id="mission-([a-z]{2})">/g)].map(match => match[1]);
     assert.equal(new Set(countryIds).size, 22, 'Each citizenship has its own entry');
     for (const [, code, body] of missionsPage.matchAll(/<details name="mission" id="mission-([a-z]{2})">([\s\S]*?)<\/details>/g)) {

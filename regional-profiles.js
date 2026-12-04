@@ -90,29 +90,28 @@ sevastopol|Севастопольский государственный уни�
     return [id,entries];
   }));
 
-  const cityText = `tatarstan|Казань, Набережные Челны, Альметьевск|قازان ونابيريجنيي تشيلني وألميتيفسك
-krasnodar|Краснодар, Сочи, Новороссийск|كراسنودار وسوتشي ونوفوروسيسك
-kemerovo|Кемерово, Новокузнецк|كيميروفو ونوفوكوزنيتسك
-samara|Самара, Тольятти|سامارا وتولياتي
-vologda|Вологда, Череповец|فولوغدا وتشيريبوفيتس
-khanty-mansi|Ханты-Мансийск, Сургут, Нижневартовск|خانتي مانسيسك وسورغوت ونيجنيفارتوفسك
+  const otherCityText = `tatarstan|Набережные Челны, Альметьевск|نابيريجنيي تشيلني وألميتيفسك
+krasnodar|Сочи, Новороссийск|سوتشي ونوفوروسيسك
+kemerovo|Новокузнецк|نوفوكوزنيتسك
+samara|Тольятти|تولياتي
+vologda|Череповец|تشيريبوفيتس
+khanty-mansi|Сургут, Нижневартовск|سورغوت ونيجنيفارتوفسك
 moscow|Дубна, Мытищи, Балашиха, Подольск и другие города агломерации|دوبنا وميتيشي وبالاشيخا وبودولسك ومدن أخرى في التجمع الحضري
-leningrad|Гатчина, Выборг и города, связанные с Санкт-Петербургом|غاتشينا وفيبورغ ومدن مرتبطة بسانت بطرسبورغ
-rostov|Ростов-на-Дону, Таганрог, Новочеркасск|روستوف على الدون وتاغانروغ ونوفوتشركاسك
-chelyabinsk|Челябинск, Магнитогорск|تشيليابينسك وماغنيتوغورسك
-sverdlovsk|Екатеринбург, Нижний Тагил|يكاترينبورغ ونيجني تاغيل
-volgograd|Волгоград, Волжский|فولغوغراد وفولجسكي
-krasnoyarsk|Красноярск, Норильск|كراسنويارسك ونوريلسك
-sakha|Якутск; расстояния между городами очень велики|ياكوتسك؛ المسافات بين مدن الجمهورية كبيرة جدًا
-primorye|Владивосток, Уссурийск|فلاديفوستوك وأوسوريسك`;
-  const studentCities = Object.fromEntries(cityText.split('\n').map(line => { const [id, ru, ar] = line.split('|'); return [id, [ru, ar]]; }));
+leningrad|Выборг и города, связанные с Санкт-Петербургом|فيبورغ ومدن مرتبطة بسانت بطرسبورغ
+rostov|Таганрог, Новочеркасск|تاغانروغ ونوفوتشركاسك
+chelyabinsk|Магнитогорск|ماغنيتوغورسك
+sverdlovsk|Нижний Тагил|نيجني تاغيل
+volgograd|Волжский|فولجسكي
+krasnoyarsk|Норильск|نوريلسك
+primorye|Уссурийск|أوسوريسك`;
+  const otherCities = Object.fromEntries(otherCityText.split('\n').map(line => { const [id, ru, ar] = line.split('|'); return [id, [ru, ar]]; }));
 
   const severe = new Set('sakha chukotka yamalo-nenets nenets magadan kamchatka murmansk komi khanty-mansi krasnoyarsk'.split(' '));
   const cold = new Set('altai-republic buryatia tuva khakassia altai-krai zabaykalsky khabarovsk amur irkutsk kemerovo novosibirsk omsk tomsk tyumen sverdlovsk chelyabinsk kurgan perm arkhangelsk'.split(' '));
   const mild = new Set('adygea dagestan ingushetia kabardino-balkaria karachay-cherkessia chechnya krasnodar stavropol crimea sevastopol rostov astrakhan kalmykia'.split(' '));
   const metro = new Set('moscow-city petersburg nizhny-novgorod novosibirsk samara tatarstan sverdlovsk'.split(' '));
   const tram = new Set('moscow-city petersburg tatarstan bashkortostan udmurtia perm samara saratov volgograd rostov krasnodar stavropol nizhny-novgorod novgorod novosibirsk omsk tomsk kemerovo krasnoyarsk irkutsk ulan-ude khabarovsk vladivostok chelyabinsk yekaterinburg tula kursk smolensk lipetsk cherepovets'.split(' '));
-  const trolley = new Set('moscow-city petersburg nizhny-novgorod cheboksary saransk penza ryazan bryansk kursk murmansk petrozavodsk kaluga tula vologda stavropol maykop nalchik vladikavkaz'.split(' '));
+  const trolley = new Set('petersburg nizhny-novgorod cheboksary saransk penza ryazan bryansk kursk murmansk petrozavodsk kaluga tula vologda stavropol maykop nalchik vladikavkaz'.split(' '));
   const noLargeUniversity = new Set('nenets chukotka yamalo-nenets jewish-ao donetsk luhansk zaporizhzhia kherson'.split(' '));
 
   const profiles = {};
@@ -124,11 +123,14 @@ primorye|Владивосток, Уссурийск|فلاديفوستوك وأ�
     const modes = ['bus'];
     if (metro.has(id)) modes.push('metro');
     if (tram.has(id) || ['tatarstan','bashkortostan','sverdlovsk','primorye','buryatia'].includes(id)) modes.push('tram');
+    if (id === 'moscow-city') modes.push('electricBus');
     if (trolley.has(id) || ['chuvashia','mordovia','kabardino-balkaria','adygea','karelia'].includes(id)) modes.push('trolley');
     if (!['chukotka','nenets'].includes(id)) modes.push('suburban');
     profiles[id] = {
       verified: '29.11.2026',
-      studentCities: studentCities[id] || city,
+      otherStudentCities: otherCities[id],
+      studentCities: otherCities[id] ? city.map((name, i) => name + (i ? ' و' : ', ') + otherCities[id][i]) : city,
+      cityNote: id === 'sakha' ? ['Расстояния между городами очень велики.', 'المسافات بين مدن الجمهورية كبيرة جدًا.'] : undefined,
       climate,
       universities: universities[id] || [],
       universityLimitation: noLargeUniversity.has(id),

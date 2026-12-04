@@ -18,7 +18,7 @@ const missions = {
   lb: { address: 'Садовая-Самотёчная ул., 14', phone: '+7 495 694-26-84', consular: true },
   ly: { address: 'Мосфильмовская ул., 38', phone: '+7 499 143-03-54', consular: true },
   mr: { address: 'Большой Саввинский пер., 21', phone: '+7 499 245-11-76', source: 'https://diplomatie.gov.mr/fr/node/160' },
-  ma: { address: 'Пречистенский пер., 8А', phone: '+7 495 691-17-62', source: 'https://mjcc.gov.ma/wp-content/uploads/2022/02/Guide-Fan.pdf#page=6', appointment: 'https://www.mre.gov.ma/en/e-services/consular-appointment' },
+  ma: { address: 'Пречистенский переулок, д. 8, стр. 2', phone: '+7 495 691-17-62', source: 'https://dgp.mid.ru/currentinfo/embassy/MAR/', appointment: 'https://www.mre.gov.ma/en/e-services/consular-appointment' },
   ae: { address: 'ул. Улофа Пальме, 4', phone: '+7 495 234-40-60', source: 'https://www.mofa.gov.ae/en/missions/moscow' },
   om: { address: 'Старомонетный пер., 14/1', phone: '+7 499 230-12-55', source: 'https://www.fm.gov.om/ar/missions/om-ru-moscow-em/' },
   ps: { address: 'Кропоткинский пер., 26', phone: '+7 495 637-43-40', consular: true, embassyPhone: true, contactPage: 'https://ru-palestine.ru/контакты/' },

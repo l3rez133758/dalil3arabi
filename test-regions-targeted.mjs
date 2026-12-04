@@ -198,8 +198,20 @@ for (const region of regions) {
     const lead = html.match(/<header class="regional-lead">([\s\S]*?)<\/header>/)?.[1];
     assert(lead, `${route} missing regional introduction`);
     const intro = lead.match(new RegExp(`<p data-language="${lang}">([^<]+)<\\/p>`))?.[1];
-    assert(intro?.includes(escapeHtml(city[ar ? 1 : 0])) && intro.includes(escapeHtml(profile.studentCities[ar ? 1 : 0])),
-      `${route} capital or student cities missing from rendered introduction`);
+    const capital = escapeHtml(city[ar ? 1 : 0]);
+    const federalCity = ['moscow-city', 'petersburg'].includes(id);
+    const centerLabel = ar ? 'المركز الإداري هو ' : 'Административный центр — ';
+    assert(intro && intro.includes(centerLabel) === !federalCity, route + ' administrative center label');
+    if (!federalCity) assert(intro.startsWith(centerLabel + capital + '.'), route + ' administrative center');
+    const otherLabel = ar ? 'مدن ومراكز دراسية أخرى: ' : 'Другие студенческие города и учебные площадки — ';
+    const remaining = profile.otherStudentCities?.[ar ? 1 : 0];
+    assert.equal(intro.includes(otherLabel), Boolean(remaining), route + ' empty student city list');
+    if (remaining) {
+      assert(intro.includes(otherLabel + escapeHtml(remaining) + '.'), route + ' additional student cities');
+      assert(!remaining.startsWith(city[ar ? 1 : 0]), route + ' repeated capital');
+    }
+    if (id === 'tatarstan') assert(intro.includes(ar ? 'نابيريجنيي تشيلني' : 'Набережные Челны'));
+    if (id === 'sakha') assert(intro.includes(ar ? 'المسافات' : 'Расстояния'));
     assert(lead.includes(`>${ar ? 'تم التحقق في' : 'Проверено'} ${profile.verified}</span>`), `${route} verification date in the lead`);
     const sources = html.match(/<section class="regional-sources">([\s\S]*?)<\/section>/)?.[1];
     assert(sources?.includes(`>${ar ? 'تاريخ التحقق:' : 'Проверено:'} ${profile.verified}.`), `${route} verified date in sources`);
@@ -207,6 +219,11 @@ for (const region of regions) {
     const parts = Object.fromEntries(requiredSections.map(key => [key, section(html, key, route)]));
     const toc = html.match(/<nav class="regional-toc"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
     assert.deepEqual([...toc.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id), requiredSections, `${route} contents links`);
+    if (id === 'moscow-city') {
+      assert(parts.transport.includes(ar ? 'الحافلات الكهربائية' : 'электробусы'), route + ' electric buses');
+      assert(!/троллейбусы|حافلات الترولي|associaciya-arabskih-studentov/.test(parts.transport), route + ' unrelated transport content');
+      assert(readPage(root, prefix + 'education/community/').includes('associaciya-arabskih-studentov'), route + ' student association');
+    }
     checkUniversityList(parts.study, profile, route, locale);
     checkRent(parts.housing, parts.budget, rent, route, locale);
     for (const phone of ['103', '112']) {

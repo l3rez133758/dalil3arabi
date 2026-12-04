@@ -90,7 +90,7 @@ window.guideRegions = [
     id: 'moscow-city',
     name: ['Москва','موسكو'],
     links: [
-      ['Оплата городского транспорта','دفع أجرة النقل في موسكو','https://transport.mos.ru/mostrans/oplata_proezda_transport'],
+      ['Оплата городского транспорта','دفع أجرة النقل في موسكو','https://transport.mos.ru/mostrans/oplata_proezda_transport','transport'],
       ['Ассоциация арабских студентов РУДН','جمعية الطلاب العرب في جامعة الصداقة بين الشعوب','https://www.rudn.ru/life/student-organizations/associations/associaciya-arabskih-studentov']
     ]
   },
