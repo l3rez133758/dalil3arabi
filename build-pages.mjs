@@ -8,7 +8,7 @@ import { renderMapPage } from './map-page.mjs';
 import { renderRegionPage } from './regional-page.mjs';
 import { generateArabicPages } from './generate-ar.mjs';
 import { faqExtra, faqProject } from './faq-extra.mjs';
-import { embassyRoute, embassyTitle, renderEmbassies } from './embassy-directory.mjs';
+import { embassyRoute, embassyTitle, renderEmbassies, embassySearchMissions } from './embassy-directory.mjs';
 import { phraseGroups } from './phrasebook.mjs';
 import { articleReviews, standaloneArticleSummaries } from './article-review.mjs';
 import { legacyArticlePage, legacyArticleRoutes, legacyDistPage, legacyDistRoutes } from './portal-compat.mjs';
@@ -305,7 +305,7 @@ for(const item of regions){
 write(embassyRoute, page({ title: embassyTitle[0], description: 'Адреса посольств и консульских отделов арабских стран в России, контакты и ссылки на карту.', depth: 2, pagePath: embassyRoute, content: renderEmbassies(visaCountries, bilingual, escape) }));
 
 const searchIndex = [
-  {title:embassyTitle[0],titleAr:embassyTitle[1],description:'Выберите страну гражданства, чтобы узнать адрес и контакты для приёма.',descriptionAr:'اختر بلد جنسيتك لمعرفة العنوان ووسيلة التواصل قبل الزيارة.',text:searchTerms(visaCountries.map(row=>row[0]).join(' ')),textAr:searchTerms(visaCountries.map(row=>row[1]).join(' ')),keys:['посольство','консульство','потерял паспорт','سفارة','قنصلية','فقدت جواز سفري'],category:['Документы и миграция','الوثائق والهجرة'],url:embassyRoute},
+  {title:embassyTitle[0],titleAr:embassyTitle[1],description:'Выберите страну гражданства, чтобы узнать адрес и контакты для приёма.',descriptionAr:'اختر بلد جنسيتك لمعرفة العنوان ووسيلة التواصل قبل الزيارة.',text:searchTerms(visaCountries.map(row=>row[0]).join(' ')),textAr:searchTerms(visaCountries.map(row=>row[1]).join(' ')),keys:['посольство','консульство','потерял паспорт','سفارة','قنصلية','فقدت جواز سفري'],category:['Документы и миграция','الوثائق والهجرة'],url:embassyRoute,missions:embassySearchMissions(visaCountries)},
   ...topics.map(topic=>({title:topic.ru[0],titleAr:topic.ar[0],description:summary(topic.ru[1]),descriptionAr:summary(topic.ar[1]),text:searchTerms(topic.ru[1]),textAr:searchTerms(topic.ar[1]),keys:topic.keys||[],category:groupOf(topic.id).title,url:linkOf(topic.id)})),
   ...[...originalFaq,...faqExtra,...faqProject].map(item=>({title:item.ru[0],titleAr:item.ar[0],description:item.ru[1],descriptionAr:item.ar[1],text:searchTerms(item.ru[1]),textAr:searchTerms(item.ar[1]),keys:item.keys||[],category:['Вопросы и ответы','الأسئلة والأجوبة'],url:item.link==='phrases/'?'phrases/':'faq/'})),
   {title:'Базовые фразы на русском',titleAr:'عبارات روسية أساسية',description:'Русские фразы с произношением арабскими буквами и переводом',descriptionAr:'عبارات روسية مع نطق تقريبي بالحروف العربية وترجمتها',text:searchTerms(phraseGroups.flatMap(group=>group.phrases.map(row=>row[0])).join(' ')),textAr:searchTerms(phraseGroups.flatMap(group=>group.phrases.map(row=>row.slice(1).join(' '))).join(' ')),keys:['русский язык','разговорник','фразы','перевод','اللغة الروسية','عبارات','ترجمة','نطق'],category:['Вопросы и ответы','الأسئلة والأجوبة'],url:'phrases/'},

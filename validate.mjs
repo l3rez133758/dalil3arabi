@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
+import { checkInternalAnchors } from './site-html.mjs';
 import { legacyArticlePage, legacyArticleRoutes, referencesLegacyRuntime, validateLegacyDist } from './portal-compat.mjs';
 
 const root=path.resolve(process.env.PORTAL_OUTPUT_ROOT || '.');
@@ -9,7 +10,8 @@ const siteUrl='https://dalilrussia.com';
 const files=[];
 function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(dir===root&&entry.name==='dist')continue;const name=path.join(dir,entry.name);if(entry.isDirectory())walk(name);else if(entry.name.endsWith('.html'))files.push(name)}}
 walk(root);
-const errors=[];
+const anchors = checkInternalAnchors(root, files, siteUrl);
+const errors = [...anchors.errors];
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const listed=new Set([...sitemap.matchAll(/<loc>https:\/\/dalilrussia\.com\/([^<]*)<\/loc>/g)].map(match=>match[1]));
 const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
@@ -132,4 +134,4 @@ for (const prefix of ['', 'ar/']) {
   if ([...faqHtml.matchAll(/<details>/g)].length !== 22 || !faqHtml.includes('health/#medical-exam')) errors.push(prefix + 'FAQ expansion is incomplete');
 }
 if(errors.length){console.error(errors.slice(0,40).join('\n'));console.error(`${errors.length} errors`);process.exit(1)}
-console.log(`${files.length} pages, ${index.length} search entries, local links and assets verified`);
+console.log(`${files.length} pages, ${index.length} search entries, ${anchors.checked} internal anchor links, local links and assets verified`);

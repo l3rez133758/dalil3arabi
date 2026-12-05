@@ -11,6 +11,11 @@ if(location.pathname===pageRoot.pathname&&legacy[location.hash.slice(1)]){
   target.search=location.search;
   location.replace(target.href);
 }
+const missionHash = location.hash.match(/^#mission-[a-z]{2}$/);
+if (missionHash) {
+  const mission = document.querySelector('details' + missionHash[0]);
+  if (mission) mission.open = true;
+}
 function updateLanguageLink(){
   const url=new URL(languageTarget,location.href);
   url.search=location.search;
@@ -226,9 +231,63 @@ const regionSearch=document.querySelector('#region-query');
 if(regionSearch){const cards=[...document.querySelectorAll('.region-grid .portal-card')],empty=document.querySelector('#region-empty');regionSearch.addEventListener('input',()=>{const q=normalize(regionSearch.value);let visible=0;for(const card of cards){card.hidden=!!q&&!normalize(card.dataset.search).includes(q);if(!card.hidden)visible++}empty.hidden=visible>0})}
 function tokens(value){return normalize(value).split(/\s+/).filter(word=>word.length>1&&!stop.has(word))}
 function near(a,b){if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<4)return false;let edits=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++edits>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return edits+Number(i<a.length||j<b.length)<=1}
-function score(item,query){const words=tokens(query),title=tokens(item.title+' '+item.titleAr),keys=tokens(item.keys.join(' ')),body=tokens(item.text+' '+item.textAr),category=tokens(item.category.join(' '));const normalized=normalize(query);const variants=normalized+' '+normalized.split(' ').map(word=>/^[\u0621-\u064a]/u.test(word)?word.replace(/^(?:و|ب)?لل/u,'').replace(/^(?:و|ب|ل)?ال/u,'').replace(/^(?:و|ب|ل)(?=.{3,})/u,''):word).join(' ');const extra=synonyms.filter(([pattern])=>pattern.test(variants)).flatMap(([,ids])=>ids);let points=extra.includes(item.url.split('/').at(-2))?18:0;for(const word of words){const match=list=>list.some(value=>value===word||value.startsWith(word)||(word.startsWith(value)&&value.length>3));if(match(title))points+=10;else if(match(keys))points+=7;else if(match(category))points+=3;else if(match(body))points+=1;else if([...title,...keys].some(value=>near(value,word)))points+=2}return points}
+function searchContext(query) {
+  const normalized = normalize(query);
+  const variants = normalized + ' ' + normalized.split(' ').map(word =>
+    /^[\u0621-\u064a]/u.test(word) ? word.replace(/^(?:و|ب)?لل/u, '').replace(/^(?:و|ب|ل)?ال/u, '').replace(/^(?:و|ب|ل)(?=.{3,})/u, '') : word
+  ).join(' ');
+  const consular = /(?:^| )(?:посольств\p{L}*|консуль(?:ств|ск)\p{L}*|дипломатическ\p{L}* представительств\p{L}*|(?:ال)?(?:سفاره|سفارات|قنصليه|قنصليات|سفير)|(?:ال)?خدمات (?:ال)?قنصليه)(?= |$)/u.test(variants);
+  const passport = /(?:^| )(?:(?:загран)?паспорт\p{L}*|(?:ال)?جواز\p{L}*)(?= |$)/u.test(variants);
+  const incident = /(?:^| )(?:потер\p{L}*|утер\p{L}*|утрат\p{L}*|укра\p{L}*|краж\p{L}*|восстанов\p{L}*|замен\p{L}*|(?:ال)?(?:ضاع|ضياع|فقد\p{L}*|مفقود\p{L}*|سرق\p{L}*|مسروق\p{L}*|تجديد))(?= |$)/u.test(variants);
+  const travelDocument = /(?:^| )(?:свидетельств\p{L}* на возвращени\p{L}*|временн\p{L}* проездн\p{L}* документ\p{L}*|(?:ال)?وثيقه (?:ال)?سفر)(?= |$)/u.test(variants);
+  const banking = /(?:^| )(?:открыти\p{L}* счет\p{L}*|денежн\p{L}* перевод\p{L}*|перевод\p{L}* денег|تحويل الاموال)(?= |$)/u.test(normalized);
+  const topics = new Set(synonyms.filter(([pattern]) => pattern.test(variants)).flatMap(([, ids]) => ids));
+  if (banking) topics.add('money');
+  const help = (passport && incident) || travelDocument || (consular && !topics.has('money') && !topics.has('visa'));
+  return { normalized, original: query, words: tokens(normalized), topics, consular: help };
+}
+function consularMission(missions, { normalized, original }) {
+  // عمّان (Amman) and عُمان (Oman) collapse to the same spelling without marks.
+  const amman = /ع[\u064B-\u065F]*م[\u064B-\u0652]*\u0651[\u064B-\u065F]*ان/u.test(original.normalize('NFC'));
+  const ambiguousLocation = /(?:^| )في عمان(?= |$)/u.test(normalized) && !/عُمان/u.test(original);
+  const words = normalized.split(' ');
+  let best;
+  for (const [code, aliases] of missions || []) {
+    for (const alias of aliases) {
+      const phrase = normalize(alias);
+      if (code === 'om' && (amman || ambiguousLocation) && phrase === 'عمان') continue;
+      const parts = phrase.split(' ');
+      const index = words.findIndex((word, i) => (word === parts[0] || word === 'ال' + parts[0])
+        && parts.slice(1).every((part, j) => part === words[i + j + 1]));
+      if (index >= 0 && (!best || index < best.index || (index === best.index && parts.length > best.length))) {
+        best = { code, index, length: parts.length };
+      }
+    }
+  }
+  return best?.code;
+}
+function score(item, query, context = searchContext(query)) {
+  const { words, normalized, topics, consular } = context;
+  const title = tokens(item.title + ' ' + item.titleAr), keys = tokens(item.keys.join(' '));
+  const body = tokens(item.text + ' ' + item.textAr), category = tokens(item.category.join(' '));
+  let points = topics.has(item.url.split('/').at(-2)) ? 18 : 0;
+  if (consular) {
+    if (item.missions || item.url === 'documents/embassies/') points += 40 + (consularMission(item.missions, context) ? 16 : 0);
+    if (words.length > 1 && [item.title, item.titleAr, ...item.keys].some(text =>
+      (' ' + normalize(text) + ' ').includes(' ' + normalized + ' '))) points += 8;
+  }
+  for (const word of words) {
+    const match = list => list.some(value => value === word || value.startsWith(word) || (word.startsWith(value) && value.length > 3));
+    if (match(title)) points += 10;
+    else if (match(keys)) points += 7;
+    else if (match(category)) points += 3;
+    else if (match(body)) points += 1;
+    else if ([...title, ...keys].some(value => near(value, word))) points += 2;
+  }
+  return points;
+}
 function element(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
-function showMatches(query,target,max=8){if(!target)return;target.replaceChildren();if(!query.trim()){target.hidden=true;return}const ranked=index.map(item=>({item,points:score(item,query)})).filter(entry=>entry.points>0).sort((a,b)=>b.points-a.points);const minimum=ranked[0]?.points>=5?3:1;const found=ranked.filter(entry=>entry.points>=minimum).slice(0,max);if(!found.length){target.append(element('p',language==='ar'?'لم نعثر على نتيجة. جرّب كلمات أخرى أو تصفّح الأقسام.':'Ничего не найдено. Попробуйте другие слова или выберите раздел.'));target.hidden=false;return}for(const {item} of found){const link=element('a',undefined,'search-result');link.href=new URL(item.url,pageRoot).href;link.append(element('strong',language==='ar'?item.titleAr:item.title));link.append(element('small',language==='ar'?item.category[1]:item.category[0]));link.append(element('span',language==='ar'?item.descriptionAr:item.description));target.append(link)}target.hidden=false}
+function showMatches(query,target,max=8){if(!target)return;target.replaceChildren();if(!query.trim()){target.hidden=true;return}const context=searchContext(query);const ranked=index.map((item,position)=>({item,position,points:score(item,query,context)})).filter(entry=>entry.points>0).sort((a,b)=>b.points-a.points||a.position-b.position);const minimum=ranked[0]?.points>=5?3:1;const found=ranked.filter(entry=>entry.points>=minimum).slice(0,max);if(!found.length){target.append(element('p',language==='ar'?'لم نعثر على نتيجة. جرّب كلمات أخرى أو تصفّح الأقسام.':'Ничего не найдено. Попробуйте другие слова или выберите раздел.'));target.hidden=false;return}for(const {item} of found){const link=element('a',undefined,'search-result');const url=new URL(item.url,pageRoot);const mission=context.consular&&consularMission(item.missions,context);if(mission)url.hash='mission-'+mission;link.href=url.href;link.append(element('strong',language==='ar'?item.titleAr:item.title));link.append(element('small',language==='ar'?item.category[1]:item.category[0]));link.append(element('span',language==='ar'?item.descriptionAr:item.description));target.append(link)}target.hidden=false}
 if(form&&input){
   const initialQuery=new URLSearchParams(location.search).get('q');
   if(initialQuery!==null)input.value=initialQuery;

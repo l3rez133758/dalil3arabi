@@ -11,6 +11,8 @@ import { legacyDistRoutes, referencesLegacyRuntime, validateLegacyDist } from '.
 import { formatReleaseDate, lastContentUpdate, resolveSiteReleaseDate } from './site-release.mjs';
 import { readText, resolveSiteRoot } from './test-portal-targeted.mjs';
 
+import { checkInternalAnchors } from './site-html.mjs';
+
 const root = resolveSiteRoot();
 const siteUrl = 'https://dalilrussia.com';
 const sitemap = new Set([...readText(root, 'sitemap.xml')
@@ -101,6 +103,32 @@ test('both homepage dates come from one release date and use localized months', 
   }
 });
 
+test('internal anchor checks decode both languages and identify missing HTML targets', t => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'dalil-anchor-check-'));
+  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
+  const ru = path.join(fixture, 'index.html'), ar = path.join(fixture, 'ar/index.html');
+  fs.mkdirSync(path.dirname(ar));
+  const links = [
+    '<a href="#&#1056;аздел">numeric entity</a>',
+    '<a href="/ar/?a=1&amp;b=2#' + encodeURIComponent('قسم') + '">Arabic</a>',
+    "<a href='https://dalilrussia.com/ar/#قديم'>absolute, named</a>",
+    '<a href=/ar/index.html#قسم>unquoted</a>',
+    '<a href="#x+y&amp;z:~:text=example">encoded delimiter and plus</a>',
+    '<a href="#">empty</a>', '<a href="#:~:text=example">text fragment</a>',
+    '<a href="//example.org/#absent">external</a>',
+    '<a href="/manual.pdf#page=5">PDF</a>',
+    '<script type="application/json">"<a href=\\\"#absent\\\">"</script>'
+  ].join('\n');
+  fs.writeFileSync(ru, '<h2 id="Раздел">Heading</h2><i id="x+y&amp;z"></i>' + links);
+  fs.writeFileSync(ar, '<h2 id=قسم>عنوان</h2><a name=قديم></a><a href="../#Раздел">عودة</a>');
+  assert.deepEqual(checkInternalAnchors(fixture, [ru, ar], siteUrl), { checked: 6, errors: [] });
+  fs.appendFileSync(ar, '<a href="#غير-موجود">مفقود</a><a href="/#fake">fake</a>');
+  fs.appendFileSync(ru, '<!-- <h2 id=fake></h2> --><script>const text = "<b id=fake>";</script>');
+  assert.deepEqual(checkInternalAnchors(fixture, [ru, ar], siteUrl), {
+    checked: 8, errors: ['/ar/: #غير-موجود — missing anchor #غير-موجود', '/ar/: /#fake — missing anchor #fake']
+  });
+});
+
 test('release date comes from meaningful Git changes and has a history-free fallback', t => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'dalil-release-history-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
@@ -122,33 +150,66 @@ test('release date comes from meaningful Git changes and has a history-free fall
   git(['init', '-q']);
   write('content.js', 'const article = "Первая статья";\n');
   write('portal.js', 'const feature = true;\n');
-  write('build-pages.mjs', 'const title = "Привет";\nconst cache = "a";\n');
+  const render = (steps, href, technical = 'a') => [
+    "import fs from 'node:fs';",
+    "import { arabic } from './generate-ar.mjs';",
+    'const steps = ' + JSON.stringify(steps) + ';',
+    'const academy = ' + JSON.stringify(href) + ';',
+    'const script = ' + JSON.stringify('/cache/' + technical + '.js') + ';',
+    "fs.writeFileSync('index.html', '<p class=\"homepage-updated\"><time>ignore</time></p><ol>' + steps.map(step => '<li>' + step + '</li>').join('') + '</ol><a href=\"' + academy + '\">РАНХиГС</a><script src=\"' + script + '\"></script>');",
+    "fs.mkdirSync('ar', { recursive: true }); fs.writeFileSync('ar/index.html', arabic);"
+  ].join('\n');
+  const steps = ['Подайте заявление', 'Получите подтверждение'];
+  const academy = 'https://www.ranepa.ru/';
+  const ar = href => 'export const arabic = ' + JSON.stringify('<a href="' + href + '">أكاديمية الرئاسة</a>') + ';\n';
+  write('generate-ar.mjs', ar(academy));
+  write('build-pages.mjs', render(steps, academy));
   write('index.html', homepage('2026-12-05'));
   commit('Initial articles', '2026-12-05T07:00:00Z');
   assert.equal(resolveSiteReleaseDate(repo), '2026-12-05');
 
-  write('build-pages.mjs', 'const title = "Привет";\nconst cache = "b";\n');
+  write('build-pages.mjs', render(steps, academy, 'b') + '\n// Комментарий, لا يُنشر.');
+  write('generate-ar.mjs', '\n/* تغير تقني */\n' + ar(academy));
   write('test-build-targeted.mjs', '// More checks\n');
   write('search-index.json', '[]');
   write('portal.js', 'const feature =  true;\n');
   commit('Technical changes and regenerated files', '2026-12-06T07:00:00Z');
   assert.equal(resolveSiteReleaseDate(repo), '2026-12-05');
 
-  write('build-pages.mjs', 'const title = "مرحبًا";\nconst cache = "b";\n');
-  commit('Translate template', '2026-12-08T21:15:00Z');
-  assert.equal(resolveSiteReleaseDate(repo), '2026-12-09', 'date is the Moscow calendar day');
+  const source = 'https://www.ranepa.ru/foreign/';
+  const change = (file, content, day, expected = day) => {
+    write(file, content);
+    commit('Edit ' + file, day + (day === '2026-12-08' ? 'T21:15:00Z' : 'T07:00:00Z'));
+    assert.equal(resolveSiteReleaseDate(repo), expected);
+  };
+  change('build-pages.mjs', render(steps, source), '2026-12-07');
+  change('build-pages.mjs', render([...steps].reverse(), source), '2026-12-08', '2026-12-09');
+  change('build-pages.mjs', render(['Получите ответ', steps[0]], source), '2026-12-10');
+  change('generate-ar.mjs', ar(academy).replace('أكاديمية الرئاسة', 'الأكاديمية الرئاسية'), '2026-12-11');
+  change('generate-ar.mjs', ar(source).replace('أكاديمية الرئاسة', 'الأكاديمية الرئاسية'), '2026-12-12');
+  change('build-pages.mjs', render(['Получите ответ', steps[0], 'Сохраните копию'], source), '2026-12-13');
+  change('build-pages.mjs', render(['Получите ответ', 'Сохраните копию'], source), '2026-12-14');
+  write('build-pages.mjs', render(['Получите ответ', 'Сохраните копию'], source, 'technical-url') + '\n// العربية');
+  commit('Equivalent refactor', '2026-12-15T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-14');
+  write('index.html', homepage('2026-12-16'));
+  commit('Declare a release\n\nSite-Update: yes', '2026-12-16T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-16');
+  write('build-pages.mjs', render(['Подготовьте документы'], source));
+  commit('Explicitly defer this content\n\nSite-Update: no', '2026-12-17T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-16');
 
   write('portal.js', 'const feature = false;\n');
-  write('index.html', homepage('2026-12-10'));
-  commit('Change browser functionality', '2026-12-10T07:00:00Z');
-  write('portal.js', 'const feature = Boolean(0);\n');
-  commit('Equivalent refactor\n\nSite-Update: no', '2026-12-11T07:00:00Z');
-  assert.equal(resolveSiteReleaseDate(repo), '2026-12-10');
+  commit('Change browser functionality', '2026-12-18T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-18');
+  write('index.html', homepage('2026-12-18'));
+  commit('Regenerate HTML', '2026-12-19T07:00:00Z');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-18');
 
   // Mark the same boundary a depth-one checkout would have written.
   write('.git/shallow', `${git(['rev-parse', 'HEAD'])}\n`);
   assert.equal(git(['rev-parse', '--is-shallow-repository']), 'true');
-  assert.equal(resolveSiteReleaseDate(repo), '2026-12-10', 'an unknown shallow boundary uses the last rendered date');
+  assert.equal(resolveSiteReleaseDate(repo), '2026-12-18', 'an unknown shallow boundary uses the last rendered date');
   const archive = path.join(fixture, 'archive');
   fs.mkdirSync(archive);
   assert.equal(resolveSiteReleaseDate(archive), '2026-12-04');

@@ -320,6 +320,78 @@ function assertSearch(root, { document, nodes, submittedUrls }, index, { lang, d
   }
 }
 
+function assertConsularSearch(root, { nodes }, index, { prefix, lang }) {
+  const casesByCountry = [
+    ['dz','Алжира','الجزائر'], ['bh','Бахрейна','البحرين'], ['km','Комор','جزر القمر'],
+    ['dj','Джибути','جيبوتي'], ['eg','Египта','مصر'], ['iq','Ирака','العراق'],
+    ['jo','Иордании','الأردن'], ['kw','Кувейта','الكويت'], ['lb','Ливана','لبنان'],
+    ['ly','Ливии','ليبيا'], ['mr','Мавритании','موريتانيا'], ['ma','Марокко','المغرب'],
+    ['om','Омана','عُمان'], ['ps','Палестины','فلسطين'], ['qa','Катара','قطر'],
+    ['sa','Саудовской Аравии','السعودية'], ['so','Сомали','الصومال'], ['sd','Судана','السودان'],
+    ['sy','Сирии','سوريا'], ['tn','Туниса','تونس'], ['ae','ОАЭ','الإمارات العربية المتحدة'],
+    ['ye','Йемена','اليمن']
+  ];
+  const aliases = [
+    ['Посольство Объединённых Арабских Эмиратов','ae'], ['Посольство Коморских островов','km'],
+    ['سفارة الإمارات','ae'], ['سفارة الامارات','ae'], ['سفارة المملكة العربية السعودية','sa'],
+    ['سفارة الاردن','jo'], ['سفارة سورية','sy'], ['سفارة عمان','om'], ['سفارة سلطنة عمان','om'],
+    ['السفارة المصرية','eg'], ['الخدمات القنصلية المصرية','eg'], ['سفارة الأردن في عمّان','jo'],
+    ['سفارة في عمّان',''], ['سفارة في عمان',''], ['سفارة في عُمان','om'], ['السَّــفارة،   مِصْر','eg'], ['  ПОсоЛьСтВо,   ЕгиПта! ','eg'],
+    ['дипломатическое представительство Египта','eg'], ['السفير المصري','eg'], ['قنصليات تونس','tn'],
+    ['консульские услуги Сирии','sy']
+  ];
+  const passports = [
+    ['ضياع جواز السفر',''], ['فقدان جواز السفر',''], ['فقدت جواز سفري',''], ['ضاع جوازي',''],
+    ['سرقة جواز السفر',''], ['جواز سفر مفقود',''], ['فقدان جواز السفر في روسيا',''],
+    ['استخراج وثيقة سفر',''], ['وثيقة سفر اضطرارية',''], ['ضياع جواز السفر المصري','eg'],
+    ['فقدان جواز السفر السوري في روسيا','sy'], ['تجديد جواز السفر في السفارة',''],
+    ['потерял паспорт',''], ['потеря паспорта',''], ['потерял загранпаспорт',''], ['утеря загранпаспорта',''],
+    ['украли паспорт',''], ['потерял иностранный паспорт в России',''], ['восстановление иностранного паспорта',''],
+    ['что делать если потерял паспорт в России',''], ['потерял египетский паспорт','eg'],
+    ['потерял сирийский паспорт','sy'], ['свидетельство на возвращение',''], ['временный проездной документ',''],
+    ['восстановление паспорта через посольство','']
+  ];
+  const controls = {
+    'finance/money/': ['فتح حساب بنكي','بطاقة بنكية','تحويل الأموال','فتح حساب بنكي بجواز السفر',
+      'فتح حساب بنكي للمصريين في روسيا','открытие банковского счёта','банковская карта','денежные переводы',
+      'открытие банковского счёта по паспорту','открытие счёта гражданину Египта'],
+    'arrival/visa/': ['تأشيرة روسيا','تأشيرة سياحية','تأشيرة الدراسة','تأشيرة روسيا للمصريين',
+      'туристическая виза','студенческая виза','российская виза для граждан Египта','تأشيرة روسيا من السفارة المصرية'],
+    'documents/': ['تجديد الإقامة','تسجيل الهجرة','миграционный учёт','продление регистрации','паспорт']
+  };
+  const submit = query => {
+    nodes['#portal-query'].value = query;
+    nodes['#portal-search'].dispatchEvent({ type: 'submit', preventDefault() {} });
+    return nodes['#portal-results'].children.filter(node => node.tag === 'a');
+  };
+  const directory = 'documents/embassies/';
+  const markup = readPage(root, prefix + directory);
+  const indexed = index.find(item => item.url === directory);
+  assert.equal(indexed?.missions?.length, 22);
+  for (const [id, ru, ar] of casesByCountry) {
+    const details = markup.match(new RegExp('<details name="mission" id="mission-' + id + '">([\\s\\S]*?)</details>'))?.[1];
+    const aliasesForCountry = indexed.missions.find(([code]) => code === id)?.[1];
+    assert(details && aliasesForCountry?.includes(ar) && aliasesForCountry.includes(ru), id);
+    assert(details.includes(ar), id + ' localized country name');
+    if (id === 'km') assert(!details.includes('maps/?mission='), 'Comoros has no local map listing');
+  }
+  const countries = casesByCountry.flatMap(([id, ru, ar]) => [
+    ['سفارة ' + ar, id], ['قنصلية ' + ar, id], ['Посольство ' + ru, id], ['Консульство ' + ru, id]
+  ]);
+  assert.equal(countries.length, 88);
+  for (const [query, id] of [...countries, ...aliases, ...passports]) {
+    const actual = new URL(submit(query)[0]?.href ?? origin);
+    assert.equal(actual.pathname + actual.hash, prefix + directory + (id ? '#mission-' + id : ''), lang + ': ' + query);
+  }
+  for (const [route, queries] of Object.entries(controls)) {
+    for (const query of queries) assert.equal(new URL(submit(query)[0]?.href ?? origin).pathname, prefix + route, lang + ': ' + query);
+  }
+  for (const query of ['قزفكثضنجضك','щхзфжцпзь','!!!']) assert.equal(submit(query).length, 0, query);
+  assert.deepEqual(submit('سفارة مصر').map(node => node.href), submit('سفارة مصر').map(node => node.href));
+  console.log(lang + ': 88 country, ' + aliases.length + ' spelling, ' + passports.length
+    + ' passport and ' + Object.values(controls).flat().length + ' non-consular cases passed; empty/unknown and stable order verified.');
+}
+
 function assertNavigation(html, locale) {
   const { lang, prefix } = locale;
   const ar = lang === 'ar';
@@ -632,6 +704,17 @@ async function testPortal() {
     }
     const search = await runPortal(js, { html: htmlFor('search/'), route: `${prefix}search/`, index, lang });
     assertSearch(root, search, index, locale);
+    assertConsularSearch(root, search, index, locale);
+    const empty = await runPortal(js, { html: htmlFor('search/'), route: prefix + 'search/?q=++', index, lang });
+    assert(empty.nodes['#portal-results'].hidden, 'empty query must leave results hidden');
+    const template = index.find(item => item.url === 'documents/embassies/');
+    const tiedIndex = [{ ...template, url: 'support/' }, { ...template, url: 'about/' }];
+    const tied = await runPortal(js, {
+      html: htmlFor('search/').replace(/ data-search-index-url="[^"]+"/, ''),
+      route: prefix + 'search/?q=' + encodeURIComponent('سفارة مصر'), index: tiedIndex, lang
+    });
+    assert.deepEqual(tied.nodes['#portal-results'].children.map(node => new URL(node.href).pathname),
+      [prefix + 'support/', prefix + 'about/'], 'identical scores retain index order');
     const regions = await runPortal(js, { html: htmlFor('regions/'), route: `${prefix}regions/`, index, lang });
     assertRegionCatalog(regions, locale);
     const theme = search.document.documentElement.dataset;

@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+import { publicPageContent } from './site-html.mjs';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 // Date of the last verified release before Git-based detection.
@@ -28,9 +31,31 @@ function embeddedDate(html) {
   return date && isoDate(date) ? date : baselineDate;
 }
 
-function localizedText(source) {
-  return (source?.match(/[\p{Script=Cyrillic}\p{Script=Arabic}]+(?:[ \t\d.,:!?«»–—-]+[\p{Script=Cyrillic}\p{Script=Arabic}]+)*/gu) || [])
-    .map(value => value.replace(/\s+/gu, ' ')).sort().join('\n');
+// Compare the two revisions' rendered visitor-facing content, without Git in either build.
+function templateContent(read, sha) {
+  const sources = (read('ls-tree', '--name-only', sha) ?? '').split(/\r?\n/);
+  if (!sources.includes('build-pages.mjs')) return '[]';
+  const snapshot = fs.mkdtempSync(path.join(os.tmpdir(), 'dalil-release-render-'));
+  try {
+    for (const file of sources.filter(file => /^[\w.-]+\.(?:mjs|js|json|css)$/.test(file) && !file.startsWith('test-'))) {
+      const content = read('show', sha + ':' + file);
+      if (content === undefined) throw new Error('Cannot read ' + file + ' from ' + sha);
+      fs.writeFileSync(path.join(snapshot, file), content);
+    }
+    const build = spawnSync(process.execPath, ['build-pages.mjs'], {
+      cwd: snapshot, env: { ...process.env, PORTAL_OUTPUT_ROOT: snapshot },
+      encoding: 'utf8', timeout: 30000
+    });
+    if (build.status !== 0) throw new Error('Cannot render release ' + sha + ': ' + (build.stderr || build.error));
+    const pages = fs.readdirSync(snapshot, { recursive: true }).filter(file => /\.html?$/i.test(file))
+      .map(file => file.split(path.sep).join('/')).filter(file => !file.startsWith('dist/')).sort();
+    return JSON.stringify(pages.map(file => {
+      const route = file.replace(/(^|\/)index\.html$/, '$1');
+      return [route, publicPageContent(fs.readFileSync(path.join(snapshot, file), 'utf8'), new URL(route, 'https://dalilrussia.com/'))];
+    }));
+  } finally {
+    fs.rmSync(snapshot, { recursive: true, force: true });
+  }
 }
 
 export function resolveSiteReleaseDate(root = projectRoot) {
@@ -60,9 +85,9 @@ export function resolveSiteReleaseDate(root = projectRoot) {
       const changed = parent
         ? run('diff', '--quiet', '-w', '--no-ext-diff', parent, sha, '--', ...visibleInputs).status === 1
         : Boolean(read('diff-tree', '--root', '--no-commit-id', '-r', '--name-only', sha, '--', ...visibleInputs)?.trim());
-      const templateTextChanged = !changed && mixedTemplates.some(file =>
-        localizedText(read('show', `${sha}:${file}`)) !== localizedText(parent && read('show', `${parent}:${file}`))
-      );
+      const templateChanged = !changed && parent &&
+        run('diff', '--quiet', '--no-ext-diff', parent, sha, '--', ...mixedTemplates).status === 1;
+      const templateTextChanged = templateChanged && templateContent(read, sha) !== templateContent(read, parent);
       if (!changed && !templateTextChanged) continue;
     }
     const parts = Object.fromEntries(moscowDate.formatToParts(Number(timestamp) * 1000).map(({ type, value }) => [type, value]));
