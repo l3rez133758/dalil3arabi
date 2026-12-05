@@ -76,7 +76,7 @@ window.guideRegions = [
   {
     id: 'novosibirsk',
     name: ['Новосибирская область','مقاطعة نوفوسيبيرسك'],
-    links: [['Новосибирск — городской транспорт','نوفوسيبيرسك — النقل العام','https://novo-sibirsk.ru/to-citizens/city/transport/']]
+    links: [['Новосибирск — городской транспорт','نوفوسيبيرسك — النقل العام','https://novo-sibirsk.ru/dep/dtrans/informatsiya-dlya-passazhirov/']]
   },
   {
     id: 'rostov',
