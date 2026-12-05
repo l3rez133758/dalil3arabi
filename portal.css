@@ -165,5 +165,4 @@ html[dir="rtl"] .regional-guide bdi{unicode-bidi:isolate;direction:ltr}.regional
 .faq-list summary{font-size:1.03rem;line-height:1.5}.faq-list summary:hover{color:var(--accent)}.faq-answer{margin-block:14px 4px;padding:16px 19px;border:1px solid var(--route-line);border-inline-start-width:3px;border-radius:7px;background:var(--surface)}.faq-answer>p{padding:0;margin:0}.faq-answer>p[data-language]{font-size:1.075rem;line-height:1.75}.faq-answer>p:not([data-language]){margin-top:12px}.faq-answer .faq-answer-link{font-size:.94rem;font-weight:700}
 .article-scope-note{margin:0 0 24px;padding:13px 16px;border-inline-start:3px solid var(--accent);background:var(--mast);color:var(--ink);line-height:1.65;font-size:.94rem}
 
-.support-email a{display:inline-block;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--route-line);border-radius:8px}
-.support-email a:hover{background:var(--mast)}
+.support-email bdi{display:inline-block;max-width:100%;padding:8px 14px;border:1px solid var(--route-line);border-radius:8px;user-select:text}
