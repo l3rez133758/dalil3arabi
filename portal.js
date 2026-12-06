@@ -202,10 +202,19 @@ if(backToTop){
   backToTop.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 }
 document.querySelector('#copy-email')?.addEventListener('click',async()=>{const status=document.querySelector('#copy-status');try{await navigator.clipboard.writeText('info@dalilrussia.com');status.textContent=language==='ar'?'تم نسخ العنوان':'Адрес скопирован'}catch{status.textContent=language==='ar'?'حدّد العنوان وانسخه يدويًا':'Выделите адрес и скопируйте вручную'}});
+const composeSupport = document.querySelector('#compose-support');
+if (composeSupport) {
+  composeSupport.disabled = false;
+  composeSupport.addEventListener('click', () => {
+    if (!confirm(document.querySelector('#support-warning').textContent.trim())) return;
+    const report = new URLSearchParams(location.search).get('topic') === 'site-error';
+    location.href = 'mailto:info@dalilrussia.com' + (report ? '?subject=' + encodeURIComponent('Dalil Russia - Ошибка на сайте') : '');
+  });
+}
 document.addEventListener('click',async event=>{const button=event.target.closest('.copy-phrase');if(!button)return;const article=button.closest('.portal-article');const row=button.closest('.phrase-item');let status=row?.querySelector('.phrase-copy-status')||article?.querySelector('.phrase-copy-status');if(!status){status=document.createElement('span');status.className='phrase-copy-status';status.setAttribute('role','status');button.parentElement.after(status)}try{await navigator.clipboard.writeText(button.dataset.phrase);status.textContent=language==='ar'?'تم نسخ العبارة':'Фраза скопирована'}catch{status.textContent=language==='ar'?'تعذّر النسخ. حدّد العبارة وانسخها يدويًا.':'Не удалось скопировать. Выделите фразу вручную.'}});
 
 const form=document.querySelector('#portal-search'),input=document.querySelector('#portal-query'),suggestions=document.querySelector('#portal-suggestions'),results=document.querySelector('#portal-results');
-let index=[];
+let index;
 const stop=new Set('я мне хочу как где что для можно ли есть надо в на по это заказать заказ сделать найти нужно اريد ابغى عايز عاوز بدي وين فين كيف اين في من على هل انا الى عن عند لي طلب'.split(' '));
 const synonyms=[
   [/(?:^|\s)(?:симк[\p{L}]*|симкарту|телефон[\p{L}]*|номер[\p{L}]*|شريح[\p{L}]*|سيم[\p{L}]*|خط\s+جوال)(?=\s|$)/u,['mobile']],
@@ -231,6 +240,14 @@ const regionSearch=document.querySelector('#region-query');
 if(regionSearch){const cards=[...document.querySelectorAll('.region-grid .portal-card')],empty=document.querySelector('#region-empty');regionSearch.addEventListener('input',()=>{const q=normalize(regionSearch.value);let visible=0;for(const card of cards){card.hidden=!!q&&!normalize(card.dataset.search).includes(q);if(!card.hidden)visible++}empty.hidden=visible>0})}
 function tokens(value){return normalize(value).split(/\s+/).filter(word=>word.length>1&&!stop.has(word))}
 function near(a,b){if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<4)return false;let edits=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++edits>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return edits+Number(i<a.length||j<b.length)<=1}
+function validSearchEntry(item) {
+  const strings = value => Array.isArray(value) && value.every(text => typeof text === 'string');
+  if (!item || !['url','title','titleAr','description','descriptionAr','text','textAr'].every(key => typeof item[key] === 'string')
+      || !strings(item.keys) || !strings(item.category) || item.category.length < 2) return false;
+  if (!item.url.trim() || new URL(item.url, pageRoot).origin !== pageRoot.origin) return false;
+  return item.missions === undefined || (Array.isArray(item.missions) && item.missions.every(mission =>
+    Array.isArray(mission) && typeof mission[0] === 'string' && strings(mission[1])));
+}
 function searchContext(query) {
   const normalized = normalize(query);
   const variants = normalized + ' ' + normalized.split(' ').map(word =>
@@ -287,23 +304,81 @@ function score(item, query, context = searchContext(query)) {
   return points;
 }
 function element(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
-function showMatches(query,target,max=8){if(!target)return;target.replaceChildren();if(!query.trim()){target.hidden=true;return}const context=searchContext(query);const ranked=index.map((item,position)=>({item,position,points:score(item,query,context)})).filter(entry=>entry.points>0).sort((a,b)=>b.points-a.points||a.position-b.position);const minimum=ranked[0]?.points>=5?3:1;const found=ranked.filter(entry=>entry.points>=minimum).slice(0,max);if(!found.length){target.append(element('p',language==='ar'?'لم نعثر على نتيجة. جرّب كلمات أخرى أو تصفّح الأقسام.':'Ничего не найдено. Попробуйте другие слова или выберите раздел.'));target.hidden=false;return}for(const {item} of found){const link=element('a',undefined,'search-result');const url=new URL(item.url,pageRoot);const mission=context.consular&&consularMission(item.missions,context);if(mission)url.hash='mission-'+mission;link.href=url.href;link.append(element('strong',language==='ar'?item.titleAr:item.title));link.append(element('small',language==='ar'?item.category[1]:item.category[0]));link.append(element('span',language==='ar'?item.descriptionAr:item.description));target.append(link)}target.hidden=false}
+function showMatches(query,target,max=8){if(!target)return;target.replaceChildren();if(!query.trim()){target.hidden=true;return}const context=searchContext(query);const ranked=index.map((item,position)=>({item,position,points:score(item,query,context)})).filter(entry=>entry.points>0).sort((a,b)=>b.points-a.points||a.position-b.position);const minimum=ranked[0]?.points>=5?3:1;const found=ranked.filter(entry=>entry.points>=minimum).slice(0,max);if(!found.length){target.append(element('p',language==='ar'?'لم يتم العثور على نتائج. جرّب كلمات أخرى أو تصفّح الأقسام.':'Ничего не найдено. Попробуйте другие слова или выберите раздел.'));target.hidden=false;return}for(const {item} of found){const link=element('a',undefined,'search-result');const url=new URL(item.url,pageRoot);const mission=context.consular&&consularMission(item.missions,context);if(mission)url.hash='mission-'+mission;link.href=url.href;link.append(element('strong',language==='ar'?item.titleAr:item.title));link.append(element('small',language==='ar'?item.category[1]:item.category[0]));link.append(element('span',language==='ar'?item.descriptionAr:item.description));target.append(link)}target.hidden=false}
 if(form&&input){
   const initialQuery=new URLSearchParams(location.search).get('q');
   if(initialQuery!==null)input.value=initialQuery;
-  const renderQuery=()=>{
-    showMatches(input.value,results,25);
-    showMatches(input.value,suggestions,5);
-  };
+  let state = 'idle';
+  let suggestionsOpen = Boolean(input.value.trim());
   const indexUrl=form.dataset.searchIndexUrl;
-  fetch(indexUrl || '/search-index.json', indexUrl ? undefined : {cache:'no-cache'}).then(response=>{
-    if(!response.ok)throw Error(response.status);
-    return response.json();
-  }).then(data=>{index=data;renderQuery()}).catch(()=>{
-    if(results)results.textContent=language==='ar'?'تعذّر تحميل البحث. تصفّح الأقسام من الصفحة الرئيسية.':'Не удалось загрузить поиск. Выберите раздел на главной.';
-  });
+  function render(target, max) {
+    if (!target) return;
+    if (!input.value.trim() || (target === suggestions && !suggestionsOpen)) {
+      target.hidden = true;
+      return;
+    }
+    if (state === 'ready') {
+      showMatches(input.value, target, max);
+      return;
+    }
+    const ar = language === 'ar';
+    const message = state === 'error'
+      ? (ar ? 'تعذّر تحميل البحث' : 'Не удалось загрузить поиск')
+      : (ar ? 'جارٍ تحميل البحث…' : 'Загрузка поиска…');
+    const status = element('p', message);
+    status.setAttribute('role', 'status');
+    target.replaceChildren(status);
+    if (state === 'error') {
+      const retry = element('button', ar ? 'إعادة المحاولة' : 'Повторить попытку');
+      retry.type = 'button';
+      retry.addEventListener('click', () => {
+        input.focus();
+        loadIndex();
+      });
+      target.append(retry);
+    }
+    target.hidden = false;
+  }
+  function renderQuery() {
+    render(results, 25);
+    render(suggestions, 5);
+  }
+  async function loadIndex() {
+    if (state !== 'idle' && state !== 'error') return;
+    state = 'loading';
+    renderQuery();
+    try {
+      const response = await fetch(indexUrl || '/search-index.json', indexUrl ? undefined : {cache:'no-cache'});
+      if (!response.ok) throw Error(response.status);
+      const data = await response.json();
+      if (!Array.isArray(data) || !data.every(validSearchEntry)) throw Error('Invalid search index');
+      index = data;
+      state = 'ready';
+    } catch {
+      state = 'error';
+    }
+    renderQuery();
+  }
+  loadIndex();
+  if (suggestions) {
+    const dismiss = () => {
+      suggestionsOpen = false;
+      suggestions.hidden = true;
+    };
+    form.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        if (suggestions.contains(document.activeElement)) input.focus();
+        dismiss();
+      }
+    });
+    form.addEventListener('focusout', event => { if (!form.contains(event.relatedTarget)) dismiss(); });
+    document.addEventListener('pointerdown', event => { if (!form.contains(event.target)) dismiss(); });
+    input.addEventListener('focus', () => { suggestionsOpen = true; render(suggestions, 5); });
+  }
   input.addEventListener('input',()=>{
-    showMatches(input.value,suggestions,5);
+    suggestionsOpen = true;
+    render(suggestions, 5);
+    if (results && state !== 'ready') render(results, 25);
     updateLanguageLink();
   });
   form.addEventListener('submit',event=>{
@@ -312,7 +387,7 @@ if(form&&input){
     if(!q)return;
     if(results){
       input.value=q;
-      showMatches(q,results,25);
+      render(results,25);
       const params=new URLSearchParams(location.search);
       params.set('q',q);
       history.replaceState(null,'',`?${params}${location.hash}`);

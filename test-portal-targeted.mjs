@@ -170,6 +170,8 @@ function domNode(props = {}) {
       return result;
     },
     click() { return this.dispatchEvent({ type: 'click', target: this }); },
+    focus() { this.dispatchEvent({ type: 'focus' }); },
+    contains(target) { return this === target || this.children.some(child => child.contains(target)); },
     scrollIntoView() { this.scrolledIntoView = true; },
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; }
@@ -194,7 +196,7 @@ function htmlSelect(html, id) {
   return select;
 }
 
-async function runPortal(js, { html, route, index, lang }) {
+async function runPortal(js, { html, route, index, lang, fetchIndex, confirm }) {
   const wordmark = html.match(/<a class="wordmark"([^>]*)>/)?.[1];
   const languageLink = html.match(/<a\b[^>]*id="portal-language"[^>]*>/)?.[0];
   const script = html.match(/<script\b[^>]*\bsrc="([^"]*\/portal\.js(?:\?[^\"]*)?|portal\.js(?:\?[^\"]*)?)"/)?.[1];
@@ -213,6 +215,14 @@ async function runPortal(js, { html, route, index, lang }) {
   const searchForm = html.match(/<form\b[^>]*\bid="portal-search"[^>]*>/)?.[0];
   const indexUrl = searchForm && attributes(searchForm)['data-search-index-url'];
   if (indexUrl) nodes['#portal-search'].dataset.searchIndexUrl = indexUrl;
+  if (nodes['#portal-search']) {
+    nodes['#portal-search'].append(nodes['#portal-query']);
+    if (nodes['#portal-suggestions']) nodes['#portal-search'].append(nodes['#portal-suggestions']);
+  }
+  if (html.includes('id="compose-support"')) {
+    nodes['#compose-support'] = domNode();
+    nodes['#support-warning'] = domNode({ textContent: html.match(/id="support-warning"[^>]*><span[^>]*>([^<]*)/)[1] });
+  }
   for (const id of ['portal-region', 'map-region']) {
     if (!html.includes(`id="${id}"`)) continue;
     const list = domNode({ id: `${id}-suggestions`, hidden: true });
@@ -250,11 +260,12 @@ async function runPortal(js, { html, route, index, lang }) {
   const clipboard = {};
   const submittedUrls = [];
   vm.runInNewContext(js, {
-    document, location, URL, URLSearchParams, Event, navigator: { clipboard },
+    document, location, URL, URLSearchParams, Event, confirm, navigator: { clipboard },
     matchMedia: () => ({ matches: true }),
     localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
     fetch: async (url, options) => {
       requests.push({ url, options });
+      if (fetchIndex) return fetchIndex();
       return { ok: true, json: async () => index };
     },
     history: { replaceState: (_state, _title, url) => {
@@ -277,7 +288,110 @@ async function runPortal(js, { html, route, index, lang }) {
     }
   }
   assert.equal(document.documentElement.lang, lang, `${route} runtime language`);
-  return { document, nodes, clipboard, preferences, submittedUrls, location, regionCards, redirects };
+  return { document, nodes, clipboard, preferences, submittedUrls, location, regionCards, redirects, requests };
+}
+
+async function assertIndexLifecycle(js, htmlFor, index, { lang, prefix }) {
+  const ar = lang === 'ar';
+  const loading = ar ? 'جارٍ تحميل البحث…' : 'Загрузка поиска…';
+  const failed = ar ? 'تعذّر تحميل البحث' : 'Не удалось загрузить поиск';
+  const retry = ar ? 'إعادة المحاولة' : 'Повторить попытку';
+  const empty = ar ? 'لم يتم العثور على نتائج' : 'Ничего не найдено';
+  const query = ar ? 'بطاقة بنكية' : 'банковская карта';
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const success = { ok: true, json: async () => index };
+  for (const route of ['', 'search/']) {
+    const pending = [];
+    const { nodes, requests } = await runPortal(js, {
+      html: htmlFor(route), route: prefix + route, index, lang,
+      fetchIndex: () => new Promise((resolve, reject) => pending.push({ resolve, reject }))
+    });
+    const input = nodes['#portal-query'], form = nodes['#portal-search'];
+    const target = nodes[route ? '#portal-results' : '#portal-suggestions'];
+    const submit = () => form.dispatchEvent({ type: 'submit', preventDefault() {} });
+    typeIn(input, 'еда');
+    if (route) submit();
+    typeIn(input, query);
+    if (route) submit();
+    assert.equal(target.hidden, false);
+    assert.deepEqual(target.children.map(n => n.textContent), [loading], lang + ' pending fetch');
+    for (const fail of [
+      request => request.reject(Error('offline')),
+      request => request.resolve({ ok: false, status: 503, json: async () => index }),
+      request => request.resolve({ ok: true, json: async () => JSON.parse('{') }),
+      request => request.resolve({ ok: true, json: async () => ({}) }),
+      request => request.resolve({ ok: true, json: async () => [{ ...index[0], keys: null }] })
+    ]) {
+      assert.equal(pending.length, 1);
+      fail(pending.shift());
+      await settle();
+      assert.deepEqual(target.children.map(n => n.textContent), [failed, retry]);
+      const button = target.children[1];
+      assert.equal(button.type, 'button');
+      button.click();
+      button.click();
+      assert.deepEqual(target.children.map(n => n.textContent), [loading]);
+    }
+    assert.equal(pending.length, 1);
+    pending.shift().resolve(success);
+    await settle();
+    assert.equal(new URL(target.children[0].href).pathname, prefix + 'finance/money/');
+    assert.equal(requests.length, 6);
+    assert(requests.every(r => r.url === requests[0].url && r.options === requests[0].options));
+    typeIn(input, 'zzzxxyyqq');
+    if (route) submit();
+    assert(target.children[0].textContent.startsWith(empty), lang + ' genuine zero matches');
+  }
+  for (const action of ['change', 'clear', 'escape', 'outside', 'leave']) {
+    let finish;
+    const { nodes, document, requests } = await runPortal(js, {
+      html: htmlFor(''), route: prefix, index, lang,
+      fetchIndex: () => new Promise(resolve => { finish = resolve; })
+    });
+    const input = nodes['#portal-query'], target = nodes['#portal-suggestions'];
+    typeIn(input, 'еда');
+    if (action === 'change') typeIn(input, query);
+    if (action === 'clear') typeIn(input, '');
+    if (action === 'escape') nodes['#portal-search'].dispatchEvent({ type: 'keydown', key: 'Escape' });
+    if (action === 'outside') document.dispatchEvent({ type: 'pointerdown', target: domNode() });
+    if (action === 'leave') nodes['#portal-search'].dispatchEvent({ type: 'focusout', relatedTarget: domNode() });
+    finish(success);
+    await settle();
+    if (action === 'change') assert.equal(new URL(target.children[0].href).pathname, prefix + 'finance/money/');
+    else assert(target.hidden, lang + ' dismissed: ' + action);
+    assert.equal(requests.length, 1);
+  }
+}
+
+async function assertSupportConfirmation(js, htmlFor, index, { lang, prefix }) {
+  const faq = htmlFor('faq/'), support = htmlFor('support/');
+  for (const html of [faq, support, htmlFor('')]) {
+    assert(!/href="mailto:info@dalilrussia\.com/i.test(html), lang + ' direct support mail bypass');
+  }
+  const faqEmails = [...faq.matchAll(/<a href="([^"]+)" dir="ltr">info@dalilrussia\.com<\/a>/g)];
+  assert(faqEmails.length > 0);
+  for (const [, href] of faqEmails) assert.equal(new URL(href, origin + prefix + 'faq/').pathname, prefix + 'support/');
+  const report = new URL(faq.match(/class="report-error" href="([^"]+)"/)[1], origin + prefix + 'faq/');
+  assert.equal(report.pathname, prefix + 'support/');
+  for (const route of [prefix + 'support/', report.href]) {
+    let approved = false, prompts = 0;
+    const { nodes, location } = await runPortal(js, { html: support, route, index, lang, confirm: warning => {
+      assert(warning.includes(lang === 'ar' ? 'جوازات السفر' : 'паспорта'));
+      prompts++;
+      return approved;
+    } });
+    const before = location.href;
+    assert.equal(before, pageUrl(route).href);
+    assert.equal(prompts, 0);
+    nodes['#compose-support'].click();
+    assert.equal(location.href, before, 'cancel / Escape must keep the mail client closed');
+    approved = true;
+    nodes['#compose-support'].click();
+    assert.equal(prompts, 2);
+    assert.equal(location.protocol, 'mailto:');
+    assert.equal(location.pathname, 'info@dalilrussia.com');
+    assert.equal(location.searchParams.has('subject'), route === report.href);
+  }
 }
 
 function assertSearch(root, { document, nodes, submittedUrls }, index, { lang, dir, prefix }) {
@@ -633,6 +747,8 @@ async function testPortal() {
       return html;
     };
     const home = htmlFor('');
+    await assertIndexLifecycle(js, htmlFor, index, locale);
+    await assertSupportConfirmation(js, htmlFor, index, locale);
     assertNavigation(home, locale);
     const previousHome = home.replace(/ data-search-index-url="[^"]+"/, '');
     await runPortal(js, { html: previousHome, route: prefix, index, lang });
