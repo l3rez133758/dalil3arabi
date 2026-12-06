@@ -166,3 +166,31 @@ html[dir="rtl"] .regional-guide bdi{unicode-bidi:isolate;direction:ltr}.regional
 .article-scope-note{margin:0 0 24px;padding:13px 16px;border-inline-start:3px solid var(--accent);background:var(--mast);color:var(--ink);line-height:1.65;font-size:.94rem}
 
 .support-email bdi{display:inline-block;max-width:100%;padding:8px 14px;border:1px solid var(--route-line);border-radius:8px;user-select:text}
+
+.footer-sheet{
+  max-width:980px;padding:clamp(20px,3vw,36px);border-radius:12px;
+  background:color-mix(in srgb,var(--paper) 91%,var(--route-line));
+}
+.footer-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px}
+.footer-identity{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--route-line)}
+.footer-identity img{flex:none}
+.footer-identity p{margin:0}
+.footer-identity p+p{margin-block-start:3px;font-size:.925rem}
+.footer-brand{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap;font-size:1.16rem;font-weight:650;color:var(--ink)}
+.footer-brand [aria-hidden]{color:var(--route-line)}
+.footer-directory h2{color:var(--ink);font-size:1rem;margin:0 0 .4rem}
+.footer-directory ul{list-style:none;padding:0;margin:0}
+.footer-directory li a{display:inline-block;color:var(--muted);font-size:.94rem;line-height:1.5;padding:.22rem 0;text-decoration:none}
+.footer-directory .report-error{border:0;border-radius:0;min-height:0}
+.footer-directory a:hover,.footer-directory a:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.footer-notes{max-width:980px;padding-block-start:18px}
+.footer-notes .portal-disclaimer,.footer-notes .portal-copyright{margin:0;padding:0}
+.footer-notes .portal-copyright{margin-block:5px 16px}
+.footer-notes .portal-footer-flags img{width:32px;height:22px}
+@media(max-width:600px){
+  .footer-directory{grid-template-columns:1fr;gap:16px}
+  .footer-identity{gap:10px}
+  .footer-identity img{width:42px;height:42px}
+  .footer-brand{font-size:1.05rem}
+  .footer-directory li a{padding-block:.32rem}
+}
